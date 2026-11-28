@@ -417,18 +417,60 @@ void main() {
       expect(sixteen.lastTrickWinnerIndex, 0);
     });
 
-    test('Preserves legacy 16-call eligibility before the bid is reached', () {
+    test('Legacy save after an opponent trick never reopens 16-call window', () {
+      final hands = <List<Card>>[
+        [
+          Card.normal(suit: Suit.clubs, rank: 7),
+          Card.normal(suit: Suit.diamonds, rank: 14),
+          Card.normal(suit: Suit.hearts, rank: 7),
+          Card.normal(suit: Suit.spades, rank: 14),
+          Card.normal(suit: Suit.clubs, rank: 13),
+          Card.normal(suit: Suit.spades, rank: 11),
+          Card.normal(suit: Suit.diamonds, rank: 10),
+          Card.normal(suit: Suit.hearts, rank: 10),
+        ],
+        [
+          Card.normal(suit: Suit.clubs, rank: 8),
+          Card.normal(suit: Suit.diamonds, rank: 8),
+          Card.normal(suit: Suit.hearts, rank: 8),
+          Card.normal(suit: Suit.spades, rank: 10),
+          Card.normal(suit: Suit.clubs, rank: 10),
+          Card.normal(suit: Suit.spades, rank: 12),
+          Card.normal(suit: Suit.diamonds, rank: 11),
+          Card.normal(suit: Suit.hearts, rank: 11),
+        ],
+        [
+          Card.normal(suit: Suit.clubs, rank: 9),
+          Card.normal(suit: Suit.diamonds, rank: 9),
+          Card.normal(suit: Suit.hearts, rank: 14),
+          Card.normal(suit: Suit.spades, rank: 8),
+          Card.normal(suit: Suit.clubs, rank: 11),
+          Card.normal(suit: Suit.spades, rank: 13),
+          Card.normal(suit: Suit.diamonds, rank: 12),
+          Card.normal(suit: Suit.hearts, rank: 12),
+        ],
+        [
+          Card.normal(suit: Suit.clubs, rank: 14),
+          Card.normal(suit: Suit.diamonds, rank: 7),
+          Card.normal(suit: Suit.hearts, rank: 9),
+          Card.normal(suit: Suit.spades, rank: 9),
+          Card.normal(suit: Suit.clubs, rank: 12),
+          Card.loris(replacesRank: 7),
+          Card.normal(suit: Suit.diamonds, rank: 13),
+          Card.normal(suit: Suit.hearts, rank: 13),
+        ],
+      ];
+
       match.startRound(
-        hands: createHands(),
+        hands: hands,
         trumpSuit: Suit.spades,
         biddingTeam: 0,
         bidAmount: 4,
       );
 
-      for (var i = 0; i < 2; i++) {
-        playOneTrick();
-      }
-
+      // Team B takes the opening trick. The next four are won by team A,
+      // so team A reaches its four-trick bid after five tricks in total.
+      expect(playOneTrick(), 3);
       final legacyJson = match.createSnapshot().toJson()
         ..remove('sixteenCallStatus')
         ..remove('sixteenCompletedTricks')
@@ -447,25 +489,28 @@ void main() {
       restored.restoreSnapshot(legacySnapshot);
 
       final sixteen = restored.currentRound.sixteenCallEngine!;
-      expect(sixteen.status, SixteenCallStatus.notCalled);
+      expect(sixteen.status, SixteenCallStatus.passed);
       expect(sixteen.canCall, isFalse);
-      expect(sixteen.completedTricks, 2);
-      expect(sixteen.biddingTeamTricks, 2);
 
-      for (var i = 0; i < 2; i++) {
+      int playRestoredTrick() {
         final round = restored.currentRound;
-        for (var play = 0; play < 4; play++) {
+        for (var i = 0; i < 4; i++) {
           final player = round.trickEngine.currentPlayerIndex;
-          final card = round.trickEngine.hands[player].first;
-          restored.playCard(player, card);
+          restored.playCard(player, round.trickEngine.hands[player].first);
         }
-        restored.completeTrick();
+        return restored.completeTrick();
       }
 
-      expect(sixteen.completedTricks, 4);
-      expect(sixteen.biddingTeamTricks, 4);
-      expect(sixteen.canCall, isTrue);
-      expect(sixteen.lastTrickWinnerIndex, 0);
+      expect(playRestoredTrick(), 0);
+      expect(playRestoredTrick(), 2);
+      expect(playRestoredTrick(), 0);
+      expect(playRestoredTrick(), 0);
+
+      expect(restored.currentRound.completedTricks, 5);
+      expect(restored.currentRound.biddingTeamTricks, 4);
+      expect(sixteen.status, SixteenCallStatus.passed);
+      expect(sixteen.canCall, isFalse);
+      expect(restored.currentRound.isRoundEnded, isFalse);
     });
 
     test('Safely closes legacy 16-call state when trick history is missing', () {
