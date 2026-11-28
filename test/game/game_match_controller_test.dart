@@ -470,7 +470,12 @@ void main() {
 
       // Team B takes the opening trick. The next four are won by team A,
       // so team A reaches its four-trick bid after five tricks in total.
-      expect(playOneTrick(), 3);
+      final openingRound = match.currentRound;
+      for (var i = 0; i < 4; i++) {
+        final player = openingRound.trickEngine.currentPlayerIndex;
+        match.playCard(player, openingRound.trickEngine.hands[player].first);
+      }
+      expect(match.completeTrick(), 3);
       final legacyJson = match.createSnapshot().toJson()
         ..remove('sixteenCallStatus')
         ..remove('sixteenCompletedTricks')
