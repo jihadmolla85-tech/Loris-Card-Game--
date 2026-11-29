@@ -104,12 +104,9 @@ class TrickEngine {
 
   /// Returns every card the player is allowed to play on this turn.
   ///
-  /// LORIS is always playable. Otherwise players must follow the led suit.
-  /// In ordinary-suit trump mode, a void player must trump when holding one;
-/// in LORIS-trump mode, a void player may discard any card.
-  /// Whenever a trump has already been played, a higher trump must be used
-  /// when the player is void in the led suit (or when trump itself was led)
-  /// and such a higher trump is held.
+  /// Follow-suit is the only compulsory rule. LORIS is always playable.
+  /// When a player is void in the led suit, they may discard any card;
+  /// neither trumping nor overtrumping is mandatory.
   List<Card> legalCardsFor(int playerIndex) {
     if (isComplete) {
       throw StateError('Trick is already complete.');
@@ -131,60 +128,11 @@ class TrickEngine {
         .toList();
 
     if (ledSuitCards.isNotEmpty) {
-      // When trump was led, follow suit and overtrump if possible.
-      if (!lorisTrump && currentLedSuit == trumpSuit) {
-        final highestTrump = _highestTrumpRankAlreadyPlayed();
-        if (highestTrump != null && !plays.any((play) => play.card.isLoris)) {
-          final higher = ledSuitCards
-              .where((card) => (card.rank ?? 0) > highestTrump)
-              .toList();
-          if (higher.isNotEmpty) {
-            return List.unmodifiable([...higher, ...lorisCards]);
-          }
-        }
-      }
       return List.unmodifiable([...ledSuitCards, ...lorisCards]);
     }
 
-    // LORIS mode has no ordinary trump suit. A player who is void in the
-    // led suit may discard any card (or play the always-legal LORIS card).
-    if (lorisTrump) {
-      return List.unmodifiable(hand);
-    }
-
-    // The player is void in the led suit. Trump is compulsory when held.
-    final trumps = hand
-        .where((card) => !card.isLoris && card.suit == trumpSuit)
-        .toList();
-    if (trumps.isEmpty) {
-      return List.unmodifiable(hand);
-    }
-
-    // LORIS is already unbeatable, so no ordinary trump can overtrump it.
-    if (plays.any((play) => play.card.isLoris)) {
-      return List.unmodifiable([...trumps, ...lorisCards]);
-    }
-
-    final highestTrump = _highestTrumpRankAlreadyPlayed();
-    if (highestTrump != null) {
-      final higher = trumps
-          .where((card) => (card.rank ?? 0) > highestTrump)
-          .toList();
-      if (higher.isNotEmpty) {
-        return List.unmodifiable([...higher, ...lorisCards]);
-      }
-    }
-
-    return List.unmodifiable([...trumps, ...lorisCards]);
-  }
-
-  int? _highestTrumpRankAlreadyPlayed() {
-    final ranks = plays
-        .where((play) => !play.card.isLoris && play.card.suit == trumpSuit)
-        .map((play) => play.card.rank ?? 0)
-        .toList();
-    if (ranks.isEmpty) return null;
-    return ranks.reduce((a, b) => a > b ? a : b);
+    // Void in the led suit: no forced trump or overtrump.
+    return List.unmodifiable(hand);
   }
 
   void playCard(int playerIndex, Card card) {

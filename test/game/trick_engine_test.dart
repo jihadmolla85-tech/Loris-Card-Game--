@@ -264,7 +264,7 @@ void main() {
       );
     });
 
-    test('must play trump when void in the led suit and holding trump', () {
+    test('may discard any card when void in the led suit, even while holding trump', () {
       final game = TrickEngine(
         hands: hands,
         dealerIndex: 0,
@@ -273,19 +273,15 @@ void main() {
       hands[2].removeWhere((c) => c.suit == Suit.hearts);
       game.playCard(1, card(Suit.hearts, 12));
 
-      expect(
-        () => game.playCard(2, card(Suit.clubs, 7)),
-        throwsArgumentError,
-      );
-      expect(
-        game.legalCardsFor(2).every(
-          (c) => c.isLoris || c.suit == Suit.spades,
-        ),
-        isTrue,
-      );
+      final legal = game.legalCardsFor(2);
+      expect(legal, unorderedEquals(hands[2]));
+      expect(legal, contains(card(Suit.clubs, 7)));
+      expect(legal, contains(card(Suit.spades, 11)));
+      game.playCard(2, card(Suit.clubs, 7));
+      expect(game.plays.length, 2);
     });
 
-    test('must overtrump when void in led suit and a higher trump is held', () {
+    test('may play a lower trump without overtrumping when void in led suit', () {
       final game = TrickEngine(
         hands: hands,
         dealerIndex: 0,
@@ -299,15 +295,11 @@ void main() {
       hands[3].removeWhere((c) => c.suit == Suit.hearts);
       hands[3].add(card(Suit.spades, 8));
 
-      expect(
-        () => game.playCard(3, card(Suit.spades, 8)),
-        throwsArgumentError,
-      );
-      expect(
-        game.legalCardsFor(3).where((c) => c.suit == Suit.spades)
-            .every((c) => (c.rank ?? 0) > 11),
-        isTrue,
-      );
+      final legal = game.legalCardsFor(3);
+      expect(legal, contains(card(Suit.spades, 8)));
+      expect(legal, contains(card(Suit.spades, 14)));
+      game.playCard(3, card(Suit.spades, 8));
+      expect(game.plays.length, 3);
     });
 
     test('may play a lower trump when no higher trump is held', () {
