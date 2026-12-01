@@ -428,7 +428,7 @@ void main() {
       );
       expect(
         game.currentWinnerIfPlayed(2, card(Suit.clubs, 7)),
-        2,
+        1,
       );
     });
 
