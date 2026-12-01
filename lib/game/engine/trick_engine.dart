@@ -187,13 +187,47 @@ class TrickEngine {
   }
 
   int _winnerForPlays(List<TrickPlay> trickPlays) {
+    final firstCard = trickPlays.first.card;
+    final finalTrickLorisLed = completedTricks == 7 && firstCard.isLoris;
+
+    // On the eighth trick only, a led LORIS is the Spades card it replaced,
+    // not an automatic winner. This exception also overrides LORIS-trump mode.
+    if (finalTrickLorisLed) {
+      final ledSuitPlays = trickPlays
+          .where((play) =>
+              _effectiveSuit(play.card, treatLorisAsSpades: true) == Suit.spades)
+          .toList();
+
+      if (lorisTrump) {
+        return _highestRankPlay(
+          ledSuitPlays,
+          treatLorisAsSpades: true,
+        ).playerIndex;
+      }
+
+      final trumpPlays = trickPlays
+          .where((play) =>
+              _effectiveSuit(play.card, treatLorisAsSpades: true) == trumpSuit)
+          .toList();
+      if (trumpPlays.isNotEmpty) {
+        return _highestRankPlay(
+          trumpPlays,
+          treatLorisAsSpades: true,
+        ).playerIndex;
+      }
+
+      return _highestRankPlay(
+        ledSuitPlays,
+        treatLorisAsSpades: true,
+      ).playerIndex;
+    }
+
     final lorisPlay = trickPlays.where((play) => play.card.isLoris).firstOrNull;
     if (lorisPlay != null) {
       return lorisPlay.playerIndex;
     }
 
-    final firstCard = trickPlays.first.card;
-    final currentLedSuit = firstCard.isLoris ? Suit.spades : firstCard.suit;
+    final currentLedSuit = firstCard.suit!;
     final ledSuitPlays = trickPlays
         .where((play) => play.card.suit == currentLedSuit)
         .toList();
@@ -214,10 +248,20 @@ class TrickEngine {
     return _highestRankPlay(ledSuitPlays).playerIndex;
   }
 
-  TrickPlay _highestRankPlay(List<TrickPlay> candidates) {
+  Suit? _effectiveSuit(Card card, {bool treatLorisAsSpades = false}) {
+    if (card.isLoris && treatLorisAsSpades) return Suit.spades;
+    return card.suit;
+  }
+
+  TrickPlay _highestRankPlay(
+    List<TrickPlay> candidates, {
+    bool treatLorisAsSpades = false,
+  }) {
     return candidates.reduce((a, b) {
-      final aRank = a.card.rank ?? 0;
-      final bRank = b.card.rank ?? 0;
+      final aRank =
+          a.card.isLoris && treatLorisAsSpades ? a.card.replacesRank ?? 0 : a.card.rank ?? 0;
+      final bRank =
+          b.card.isLoris && treatLorisAsSpades ? b.card.replacesRank ?? 0 : b.card.rank ?? 0;
       return bRank > aRank ? b : a;
     });
   }
