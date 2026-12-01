@@ -170,6 +170,95 @@ void main() {
       expect(game.winnerIndex, 2);
     });
 
+    test('LORIS led on the final trick ranks as its replaced Spades card', () {
+      final finalHands = [
+        [card(Suit.spades, 10)],
+        [Card.loris(replacesRank: 7)],
+        [card(Suit.spades, 8)],
+        [card(Suit.spades, 9)],
+      ];
+      final game = TrickEngine(
+        hands: finalHands,
+        dealerIndex: 0,
+        trumpSuit: Suit.hearts,
+        completedTricks: 7,
+      );
+
+      game.playCard(1, Card.loris(replacesRank: 7));
+      game.playCard(2, card(Suit.spades, 8));
+      game.playCard(3, card(Suit.spades, 9));
+      game.playCard(0, card(Suit.spades, 10));
+
+      expect(game.winnerIndex, 0);
+    });
+
+    test('LORIS led on the final trick can still be beaten by the trump suit', () {
+      final finalHands = [
+        [card(Suit.spades, 12)],
+        [Card.loris(replacesRank: 7)],
+        [card(Suit.spades, 14)],
+        [card(Suit.hearts, 8)],
+      ];
+      final game = TrickEngine(
+        hands: finalHands,
+        dealerIndex: 0,
+        trumpSuit: Suit.hearts,
+        completedTricks: 7,
+      );
+
+      game.playCard(1, Card.loris(replacesRank: 7));
+      game.playCard(2, card(Suit.spades, 14));
+      game.playCard(3, card(Suit.hearts, 8));
+      game.playCard(0, card(Suit.spades, 12));
+
+      expect(game.winnerIndex, 3);
+    });
+
+    test('Final-trick led LORIS is not automatic in LORIS-trump mode', () {
+      final finalHands = [
+        [card(Suit.spades, 10)],
+        [Card.loris(replacesRank: 7)],
+        [card(Suit.spades, 8)],
+        [card(Suit.spades, 9)],
+      ];
+      final game = TrickEngine(
+        hands: finalHands,
+        dealerIndex: 0,
+        trumpSuit: Suit.hearts,
+        lorisTrump: true,
+        completedTricks: 7,
+      );
+
+      game.playCard(1, Card.loris(replacesRank: 7));
+      game.playCard(2, card(Suit.spades, 8));
+      game.playCard(3, card(Suit.spades, 9));
+      game.playCard(0, card(Suit.spades, 10));
+
+      expect(game.winnerIndex, 0);
+    });
+
+    test('Final-trick led LORIS wins when no Spades can beat it', () {
+      final finalHands = [
+        [card(Suit.diamonds, 14)],
+        [Card.loris(replacesRank: 7)],
+        [card(Suit.hearts, 8)],
+        [card(Suit.clubs, 14)],
+      ];
+      final game = TrickEngine(
+        hands: finalHands,
+        dealerIndex: 0,
+        trumpSuit: Suit.spades,
+        completedTricks: 7,
+      );
+
+      game.playCard(1, Card.loris(replacesRank: 7));
+      game.playCard(2, card(Suit.hearts, 8));
+      game.playCard(3, card(Suit.clubs, 14));
+      game.playCard(0, card(Suit.diamonds, 14));
+
+      expect(game.winnerIndex, 1);
+    });
+
     test('LORIS first means Spades is led', () {
       final game = TrickEngine(
         hands: hands,
