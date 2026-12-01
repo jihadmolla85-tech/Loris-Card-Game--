@@ -323,7 +323,7 @@ void main() {
     });
 
 
-    test('AI preview shares trump ranking with the completed trick engine', () {
+    test('AI preview shares trump ranking and permits void discards', () {
       final game = TrickEngine(
         hands: hands,
         dealerIndex: 0,
@@ -335,6 +335,25 @@ void main() {
       expect(game.currentWinnerIndex, 1);
       expect(
         game.currentWinnerIfPlayed(2, card(Suit.spades, 11)),
+        2,
+      );
+      expect(
+        game.currentWinnerIfPlayed(2, card(Suit.clubs, 7)),
+        2,
+      );
+    });
+
+    test('AI preview rejects a card when follow-suit is available', () {
+      final game = TrickEngine(
+        hands: hands,
+        dealerIndex: 0,
+        trumpSuit: Suit.spades,
+      );
+
+      game.playCard(1, card(Suit.hearts, 12));
+      expect(game.currentWinnerIndex, 1);
+      expect(
+        game.currentWinnerIfPlayed(2, card(Suit.hearts, 14)),
         2,
       );
       expect(
