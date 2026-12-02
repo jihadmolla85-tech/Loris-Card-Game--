@@ -188,6 +188,25 @@ void main() {
       expect(matchScore.teamBScore, -16);
     });
 
+    test('Blocks the next card until the qualifying winner resolves 16', () {
+      for (var i = 0; i < 4; i++) {
+        playOneTrick();
+      }
+
+      expect(controller.sixteenCallEngine!.canCall, isTrue);
+      expect(
+        () => controller.playCard(
+          0,
+          controller.trickEngine.hands[0].first,
+        ),
+        throwsStateError,
+      );
+      expect(controller.trickEngine.plays, isEmpty);
+
+      controller.pass16(passerPlayerIndex: 0);
+      expect(controller.sixteenCallEngine!.canCall, isFalse);
+    });
+
     test('Passing 16 closes the option and keeps normal play active', () {
       for (var i = 0; i < 4; i++) {
         playOneTrick();

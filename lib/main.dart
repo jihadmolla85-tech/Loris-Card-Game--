@@ -1474,6 +1474,7 @@ await _revealDealerDrawOnTable(
 
     final round = _matchController.currentRound;
 
+    if (round.sixteenCallEngine?.canCall ?? false) return;
     if (round.nextPlayerIndex != 0) return;
 
     setState(() {
@@ -2098,7 +2099,7 @@ await _revealDealerDrawOnTable(
               if (_error != null) _buildErrorBanner(),
               Expanded(
                 child: DragTarget<loris.Card>(
-                  onWillAcceptWithDetails: (details) => currentPlayer == 0 && !_busy && !_finished && legalHumanCards.contains(details.data),
+                  onWillAcceptWithDetails: (details) => currentPlayer == 0 && !_busy && !_finished && !_humanCanCall16 && legalHumanCards.contains(details.data),
                   onAcceptWithDetails: (details) => _playHumanCard(details.data),
                   builder: (context, candidates, rejected) => AnimatedContainer(
                     duration: const Duration(milliseconds: 160),

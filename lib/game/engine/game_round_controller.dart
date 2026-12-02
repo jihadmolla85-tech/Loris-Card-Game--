@@ -154,6 +154,12 @@ class GameRoundController {
       throw StateError('The round has ended.');
     }
 
+    if (sixteenCallEngine?.canCall ?? false) {
+      throw StateError(
+        'Resolve the 16-call decision before playing the next trick.',
+      );
+    }
+
     trickEngine.playCard(playerIndex, card);
   }
 

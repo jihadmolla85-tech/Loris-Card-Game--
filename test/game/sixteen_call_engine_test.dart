@@ -75,6 +75,22 @@ void main() {
       expect(engine.canCall, isTrue);
     });
 
+    test('requires CALL 16 or PASS before the next trick can be recorded', () {
+      engine = createEngine();
+      winFirstFour(engine);
+
+      expect(
+        () => engine.recordTrickWinner(0),
+        throwsStateError,
+      );
+
+      engine.pass16(passerPlayerIndex: 2);
+      expect(
+        () => engine.recordTrickWinner(0),
+        returnsNormally,
+      );
+    });
+
     test('PASS permanently closes the 16-call window without ending the round', () {
       engine = createEngine();
       winFirstFour(engine);

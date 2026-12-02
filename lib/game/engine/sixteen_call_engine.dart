@@ -122,6 +122,12 @@ class SixteenCallEngine {
       throw StateError('The round has already ended.');
     }
 
+    if (canCall) {
+      throw StateError(
+        'Resolve the 16-call decision before starting the next trick.',
+      );
+    }
+
     if (winnerIndex < 0 || winnerIndex >= playerCount) {
       throw ArgumentError('Invalid winner index.');
     }
