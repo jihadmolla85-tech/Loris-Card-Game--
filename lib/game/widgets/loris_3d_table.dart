@@ -196,8 +196,9 @@ class _Loris3DTableState extends State<Loris3DTable> {
 
   @override
   void dispose() {
+    // Dispose this renderer only. `three.loading` is package-global; clearing it
+    // here can invalidate pending loads owned by another live 3D widget.
     _three.dispose();
-    three.loading.clear();
     super.dispose();
   }
 
