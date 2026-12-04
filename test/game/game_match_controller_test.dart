@@ -92,6 +92,15 @@ void main() {
       }
 
       match.completeTrick();
+
+      // Keep these broad match lifecycle tests moving through optional 16-call
+      // prompts; dedicated tests assert the call/pass behavior itself.
+      final sixteen = round.sixteenCallEngine;
+      if (sixteen?.canCall ?? false) {
+        round.pass16(
+          passerPlayerIndex: sixteen!.lastTrickWinnerIndex!,
+        );
+      }
     }
 
     test('Starts with the initial dealer', () {
