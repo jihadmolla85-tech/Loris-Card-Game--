@@ -50,6 +50,15 @@ void main() {
       }
 
       controller.completeTrick();
+
+      // Existing round-flow tests exercise scoring/rotation, not the optional
+      // 16-call choice. Explicitly pass when its one-time window opens.
+      final sixteen = controller.sixteenCallEngine;
+      if (sixteen?.canCall ?? false) {
+        controller.pass16(
+          passerPlayerIndex: sixteen!.lastTrickWinnerIndex!,
+        );
+      }
     }
 
     test('Rejects restored bidding-team trick totals above completed tricks', () {
