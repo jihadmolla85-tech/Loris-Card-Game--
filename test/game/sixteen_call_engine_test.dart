@@ -222,6 +222,9 @@ void main() {
 
       for (var i = 0; i < 8; i++) {
         engine.recordTrickWinner(0);
+        if (engine.canCall) {
+          engine.pass16(passerPlayerIndex: 0);
+        }
       }
 
       expect(
