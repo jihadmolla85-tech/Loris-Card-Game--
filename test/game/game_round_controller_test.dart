@@ -41,7 +41,7 @@ void main() {
       );
     });
 
-    void playOneTrick() {
+    void playOneTrick({bool autoPass = true}) {
       for (var i = 0; i < 4; i++) {
         final player = controller.trickEngine.currentPlayerIndex;
         final card = controller.trickEngine.hands[player].first;
@@ -54,7 +54,7 @@ void main() {
       // Existing round-flow tests exercise scoring/rotation, not the optional
       // 16-call choice. Explicitly pass when its one-time window opens.
       final sixteen = controller.sixteenCallEngine;
-      if (sixteen?.canCall ?? false) {
+      if (autoPass && (sixteen?.canCall ?? false)) {
         controller.pass16(
           passerPlayerIndex: sixteen!.lastTrickWinnerIndex!,
         );
@@ -182,7 +182,7 @@ void main() {
       // The team can call immediately after reaching its four-trick bid,
       // provided the opponents have not won a trick.
       for (var i = 0; i < 4; i++) {
-        playOneTrick();
+        playOneTrick(autoPass: i != 3);
       }
 
       controller.call16(callerPlayerIndex: 0);
@@ -199,7 +199,7 @@ void main() {
 
     test('Blocks the next card until the qualifying winner resolves 16', () {
       for (var i = 0; i < 4; i++) {
-        playOneTrick();
+        playOneTrick(autoPass: i != 3);
       }
 
       expect(controller.sixteenCallEngine!.canCall, isTrue);
