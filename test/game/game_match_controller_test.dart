@@ -81,7 +81,7 @@ void main() {
       );
     });
 
-    void playOneTrick() {
+    void playOneTrick({bool autoPass = true}) {
       final round = match.currentRound;
 
       for (var i = 0; i < 4; i++) {
@@ -96,7 +96,7 @@ void main() {
       // Keep these broad match lifecycle tests moving through optional 16-call
       // prompts; dedicated tests assert the call/pass behavior itself.
       final sixteen = round.sixteenCallEngine;
-      if (sixteen?.canCall ?? false) {
+      if (autoPass && (sixteen?.canCall ?? false)) {
         round.pass16(
           passerPlayerIndex: sixteen!.lastTrickWinnerIndex!,
         );
@@ -536,7 +536,7 @@ void main() {
       );
 
       for (var i = 0; i < 4; i++) {
-        playOneTrick();
+        playOneTrick(autoPass: i != 3);
       }
 
       expect(match.currentRound.sixteenCallEngine!.canCall, isTrue);
