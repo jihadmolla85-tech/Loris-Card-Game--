@@ -217,9 +217,12 @@ void main() {
     });
 
     test('Passing 16 closes the option and keeps normal play active', () {
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 3; i++) {
         playOneTrick();
       }
+      // Leave the qualifying fourth trick's prompt unresolved so this test
+      // can exercise the explicit PASS transition itself.
+      playOneTrick(autoPass: false);
 
       expect(controller.sixteenCallEngine!.canCall, isTrue);
 
