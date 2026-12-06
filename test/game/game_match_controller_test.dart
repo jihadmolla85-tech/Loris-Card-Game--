@@ -582,9 +582,11 @@ void main() {
         bidAmount: 4,
       );
 
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 3; i++) {
         playOneTrick();
       }
+      // Keep the qualifying prompt open for the snapshot/restore assertion.
+      playOneTrick(autoPass: false);
 
       expect(match.currentRound.sixteenCallEngine!.canCall, isTrue);
       match.pass16(passerPlayerIndex: 0);
