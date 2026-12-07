@@ -275,5 +275,24 @@ void main() {
       expect(engine.biddingTeamPoints, -16);
       expect(engine.opposingTeamPoints, 16);
     });
+
+    test('six-player Team B cannot call after any opponent trick', () {
+      engine = createEngine(players: 6, team: 1);
+
+      // One Team A trick permanently invalidates the all-tricks condition.
+      // Team B subsequently reaches four tricks, but must not regain CALL 16.
+      for (final winner in [0, 1, 3, 5, 1]) {
+        engine.recordTrickWinner(winner);
+      }
+
+      expect(engine.completedTricks, 5);
+      expect(engine.biddingTeamTricks, 4);
+      expect(engine.canCall, isFalse);
+      expect(
+        () => engine.call16(callerPlayerIndex: 1),
+        throwsStateError,
+      );
+      expect(engine.status, SixteenCallStatus.notCalled);
+    });
   });
 }
