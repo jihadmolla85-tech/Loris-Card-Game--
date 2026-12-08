@@ -14,10 +14,10 @@ A Flutter card game for Android and web, with offline play against AI.
 
 - Bidding from 4 to 8, starting to the dealer's right.
 - The highest bidder chooses trump from a card held by their team.
-- Players must follow the led suit when possible.
-- If void in the led suit, a player must trump when holding trump.
-- If a higher trump can beat the highest trump already played, overtrumping is compulsory.
-- LORIS may be played at any time and is the highest card; it cannot be overtrumped.
+- Players must follow the led suit when they hold at least one ordinary card of that suit; LORIS remains playable at any time.
+- If void in the led suit, a player may discard any card. Trumping is never compulsory.
+- Overtrumping is never compulsory: any trump held may be played when void in the led suit.
+- LORIS may be played at any time and is the highest card except for the final-trick led-LORIS replacement-rank rule.
 - The last-trick winner is offered CALL 16 or PASS immediately when the bidding team reaches exactly its bid, but only if that team has won every trick since the round began. One opponent trick permanently disables the option for that round. PASS closes the one-time option; CALL 16 requires the bidding team to win every remaining trick, otherwise the round ends at -16 for them and +16 for opponents.
 - A successful bid scores its bid amount; a successful 8-call (all eight tricks) scores 16 points. An unsuccessful bid awards the opposing team double the bid.
 - The match target is 32 points.
