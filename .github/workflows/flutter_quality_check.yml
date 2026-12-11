@@ -26,6 +26,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Extract original player portrait archives
+        run: |
+          mkdir -p assets/portraits/men assets/portraits/women /tmp/loris-portrait-zips
+          unzip -oq "assets/Player Portrait.zip" -d /tmp/loris-portrait-zips
+          unzip -ojq "/tmp/loris-portrait-zips/Man's Portrait.zip" '*.jpg' -d assets/portraits/men
+          unzip -ojq "/tmp/loris-portrait-zips/Women's portrait.zip" '*.jpg' -d assets/portraits/women
+          test "$(find assets/portraits/men -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq 40
+          test "$(find assets/portraits/women -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq 40
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -41,12 +50,50 @@ jobs:
       - name: Run existing tests
         run: flutter test
 
+      - name: Install Android CMake required by flutter_angle
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "cmake;3.31.4"
+
+      - name: Preinstall Flutter's Android NDK with retry
+        shell: bash
+        run: |
+          set -e
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          ndk_version="28.2.13676358"
+          ndk_dir="$ANDROID_HOME/ndk/$ndk_version"
+
+          if [[ -f "$ndk_dir/source.properties" ]]; then
+            echo "Android NDK $ndk_version is already installed."
+            exit 0
+          fi
+
+          for attempt in 1 2 3; do
+            echo "Installing Android NDK $ndk_version (attempt $attempt/3)"
+            if "$sdkmanager" --install "ndk;$ndk_version" &&
+              [[ -f "$ndk_dir/source.properties" ]]; then
+              exit 0
+            fi
+
+            rm -rf "$ndk_dir"
+            if [[ "$attempt" -lt 3 ]]; then
+              sleep "$((attempt * 15))"
+            fi
+          done
+
+          echo "Android NDK $ndk_version could not be installed after 3 attempts." >&2
+          exit 1
+
       - name: Build Android APK
         run: flutter build apk --debug
 
-      - name: Upload APK Artifact
+      - name: Build Android release APK (unsigned unless release signing is configured)
+        run: flutter build apk --release
+
+      - name: Upload Android APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: LORIS-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: LORIS-android-apks
+          path: |
+            build/app/outputs/flutter-apk/app-debug.apk
+            build/app/outputs/flutter-apk/app-release.apk
           retention-days: 7
