@@ -25,7 +25,7 @@ A Flutter card game for Android and web, with offline play against AI.
 
 ## Development and verification
 
-GitHub Actions runs Flutter analysis, automated tests, and an Android debug APK build. A separate workflow builds and deploys the web version to GitHub Pages.
+GitHub Actions runs Flutter analysis and automated tests, then builds both Android debug and release APKs and uploads them together as the `LORIS-android-apks` artifact. The release APK is unsigned unless repository release-signing configuration is explicitly supplied; a successful CI artifact is not a signed store-ready release. A separate workflow builds and deploys the web version to GitHub Pages.
 
 - Run locally: `flutter pub get`
 - Analyze: `flutter analyze`
