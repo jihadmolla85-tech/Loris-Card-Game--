@@ -135,7 +135,7 @@ class GameStateSnapshot {
           json['sixteenLastTrickWinnerIndex'] as int,
         if (json['sixteenCallerIndex'] is int)
           json['sixteenCallerIndex'] as int,
-        ...rawPlays.map((value =>
+        ...rawPlays.map((value) =>
             Map<String, dynamic>.from(value as Map)['playerIndex'] as int)),
       ];
       if (indexedPlayers.any((index) => index < 0 || index >= playerCount)) {
