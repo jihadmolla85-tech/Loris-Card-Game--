@@ -42,6 +42,61 @@ void main() {
       expect(restored.hasSixteenCallState, isTrue);
     });
 
+    test('rejects unsupported player counts in saved matches', () {
+      expect(
+        () => GameStateSnapshot.fromJson({
+          'version': 1,
+          'dealerIndex': 0,
+          'dealerAdvanced': false,
+          'teamAScore': 0,
+          'teamBScore': 0,
+          'playerCount': 5,
+        }),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects hand arrays that do not match the saved player count', () {
+      expect(
+        () => GameStateSnapshot.fromJson({
+          'version': 1,
+          'dealerIndex': 0,
+          'dealerAdvanced': false,
+          'teamAScore': 0,
+          'teamBScore': 0,
+          'playerCount': 4,
+          'hands': [[], [], []],
+        }),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects impossible trick counters and out-of-range player indices', () {
+      final base = {
+        'version': 1,
+        'dealerIndex': 0,
+        'dealerAdvanced': false,
+        'teamAScore': 0,
+        'teamBScore': 0,
+        'playerCount': 4,
+      };
+      expect(
+        () => GameStateSnapshot.fromJson({
+          ...base,
+          'completedTricks': 2,
+          'biddingTeamTricks': 3,
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => GameStateSnapshot.fromJson({
+          ...base,
+          'firstPlayerIndex': 4,
+        }),
+        throwsFormatException,
+      );
+    });
+
     test('rejects snapshots from unsupported future versions', () {
       expect(
         () => GameStateSnapshot.fromJson({
