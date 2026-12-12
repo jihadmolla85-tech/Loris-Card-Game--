@@ -110,6 +110,38 @@ class GameStateSnapshot {
     final rawHands = json['hands'] as List? ?? const [];
     final rawDeck = json['originalDeck'] as List? ?? const [];
     final rawPlays = json['trickPlays'] as List? ?? const [];
+    final playerCount = json['playerCount'] as int?;
+    if (playerCount != null && playerCount != 4 && playerCount != 6) {
+      throw FormatException('Unsupported saved player count: $playerCount');
+    }
+    if (playerCount != null && rawHands.isNotEmpty &&
+        rawHands.length != playerCount) {
+      throw FormatException(
+        'Saved hand count does not match player count.',
+      );
+    }
+    final completedTricks = _intValue(json, 'completedTricks');
+    final biddingTeamTricks = _intValue(json, 'biddingTeamTricks');
+    if (completedTricks < 0 || completedTricks > 8 ||
+        biddingTeamTricks < 0 || biddingTeamTricks > completedTricks) {
+      throw const FormatException('Invalid saved trick counters.');
+    }
+    if (playerCount != null) {
+      final indexedPlayers = <int>[
+        _intValue(json, 'dealerIndex'),
+        if (json['firstPlayerIndex'] is int)
+          json['firstPlayerIndex'] as int,
+        if (json['sixteenLastTrickWinnerIndex'] is int)
+          json['sixteenLastTrickWinnerIndex'] as int,
+        if (json['sixteenCallerIndex'] is int)
+          json['sixteenCallerIndex'] as int,
+        ...rawPlays.map((value =>
+            Map<String, dynamic>.from(value as Map)['playerIndex'] as int)),
+      ];
+      if (indexedPlayers.any((index) => index < 0 || index >= playerCount)) {
+        throw const FormatException('Saved player index is out of range.');
+      }
+    }
     final hasSixteenCallState = const [
       'sixteenCallStatus',
       'sixteenCompletedTricks',
@@ -126,7 +158,7 @@ class GameStateSnapshot {
       dealerAdvanced: _boolValue(json, 'dealerAdvanced'),
       teamAScore: _intValue(json, 'teamAScore'),
       teamBScore: _intValue(json, 'teamBScore'),
-      playerCount: json['playerCount'] as int?,
+      playerCount: playerCount,
       originalDeck: rawDeck
           .map((value) => _cardFromJson(
                 Map<String, dynamic>.from(value as Map),
@@ -149,8 +181,8 @@ class GameStateSnapshot {
               ))
           .toList(),
       firstPlayerIndex: json['firstPlayerIndex'] as int?,
-      completedTricks: _intValue(json, 'completedTricks'),
-      biddingTeamTricks: _intValue(json, 'biddingTeamTricks'),
+      completedTricks: completedTricks,
+      biddingTeamTricks: biddingTeamTricks,
       isRoundScored: _boolValue(json, 'isRoundScored'),
       sixteenCallStatus:
           json['sixteenCallStatus'] as String? ?? 'notCalled',
