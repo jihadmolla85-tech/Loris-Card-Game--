@@ -670,5 +670,21 @@ void main() {
       expect(restored.matchScoreEngine.teamBScore, -4);
     });
 
+    test('rejects malformed direct snapshot before changing match scores', () {
+      final invalid = GameStateSnapshot(
+        dealerIndex: 0,
+        dealerAdvanced: false,
+        teamAScore: 99,
+        teamBScore: -99,
+        playerCount: 5,
+        hands: List.generate(5, (_) => <Card>[]),
+      );
+
+      expect(() => match.restoreSnapshot(invalid), throwsFormatException);
+      expect(matchScore.teamAScore, 0);
+      expect(matchScore.teamBScore, 0);
+      expect(match.hasStarted, isFalse);
+    });
+
   });
 }
