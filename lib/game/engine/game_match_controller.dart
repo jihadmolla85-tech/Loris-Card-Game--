@@ -338,6 +338,51 @@ class GameMatchController {
   }
 
   void restoreSnapshot(GameStateSnapshot snapshot) {
+    // Validate the complete structural envelope before mutating live match
+    // scores, dealer state, or the active round. Snapshots can be constructed
+    // directly by callers as well as decoded from JSON.
+    final playerCount = snapshot.playerCount;
+    if (playerCount != null && playerCount != 4 && playerCount != 6) {
+      throw const FormatException('Invalid saved player count.');
+    }
+    if (snapshot.hands.isNotEmpty) {
+      final count = playerCount ?? snapshot.hands.length;
+      if ((count != 4 && count != 6) || snapshot.hands.length != count) {
+        throw const FormatException('Saved hand count does not match player count.');
+      }
+      if (snapshot.dealerIndex < 0 || snapshot.dealerIndex >= count) {
+        throw const FormatException('Saved dealer index is out of range.');
+      }
+      if (snapshot.biddingTeam != null &&
+          snapshot.biddingTeam != 0 && snapshot.biddingTeam != 1) {
+        throw const FormatException('Invalid saved bidding team.');
+      }
+      if (snapshot.bidAmount != null &&
+          (snapshot.bidAmount! < 4 || snapshot.bidAmount! > 8)) {
+        throw const FormatException('Invalid saved bid amount.');
+      }
+      if (snapshot.completedTricks < 0 || snapshot.completedTricks > 8 ||
+          snapshot.biddingTeamTricks < 0 ||
+          snapshot.biddingTeamTricks > snapshot.completedTricks) {
+        throw const FormatException('Invalid saved trick counters.');
+      }
+      for (final index in [
+        snapshot.firstPlayerIndex,
+        snapshot.sixteenLastTrickWinnerIndex,
+        snapshot.sixteenCallerIndex,
+        snapshot.redealDealerIndex,
+      ]) {
+        if (index != null && (index < 0 || index >= count)) {
+          throw const FormatException('Saved player index is out of range.');
+        }
+      }
+      if (snapshot.trickPlays.any(
+        (play) => play.playerIndex < 0 || play.playerIndex >= count,
+      )) {
+        throw const FormatException('Saved trick player index is out of range.');
+      }
+    }
+
     if (snapshot.version != 1) {
       throw FormatException(
         'Unsupported save version: ${snapshot.version}',
