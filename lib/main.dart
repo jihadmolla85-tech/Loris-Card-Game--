@@ -230,9 +230,9 @@ class _LorisHomeScreenState extends State<LorisHomeScreen> {
                 _RuleSection(
                   title: 'PLAYING TRICKS',
                   body: 'Follow the suit led whenever possible. If you cannot '
-                      'follow suit, you must play trump when you have one. If a '
-                      'higher trump is available, you must overtrump. LORIS may '
-                      'be played at any time and is the highest card.',
+                      'follow suit, you may discard any card; trumping is not compulsory. '
+                      'Overtrumping is never compulsory. LORIS may '
+                      'be played at any time and is normally highest; if led on the final trick, it counts as ordinary Spades for that trick.',
                 ),
                 _RuleSection(
                   title: 'SCORING',
