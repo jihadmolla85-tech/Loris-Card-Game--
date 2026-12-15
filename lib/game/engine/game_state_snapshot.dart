@@ -136,7 +136,7 @@ class GameStateSnapshot {
         if (json['sixteenCallerIndex'] is int)
           json['sixteenCallerIndex'] as int,
         ...rawPlays.map((value) =>
-            Map<String, dynamic>.from(value as Map)['playerIndex'] as int)),
+            Map<String, dynamic>.from(value as Map)['playerIndex'] as int),
       ];
       if (indexedPlayers.any((index) => index < 0 || index >= playerCount)) {
         throw const FormatException('Saved player index is out of range.');
