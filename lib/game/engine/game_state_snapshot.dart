@@ -120,6 +120,35 @@ class GameStateSnapshot {
         'Saved hand count does not match player count.',
       );
     }
+    for (final value in rawPlays) {
+      if (value is! Map) {
+        throw const FormatException('Invalid trick play in saved game.');
+      }
+      final play = Map<String, dynamic>.from(value);
+      if (play['playerIndex'] is! int || play['card'] is! Map) {
+        throw const FormatException('Invalid trick play in saved game.');
+      }
+    }
+    final biddingTeam = json['biddingTeam'];
+    if ((biddingTeam != null && biddingTeam is! int) ||
+        (biddingTeam is int && biddingTeam != 0 && biddingTeam != 1)) {
+      throw const FormatException('Invalid saved bidding team.');
+    }
+    final bidAmount = json['bidAmount'];
+    if (bidAmount != null &&
+        (bidAmount is! int || bidAmount < 4 || bidAmount > 8)) {
+      throw const FormatException('Invalid saved bid amount.');
+    }
+    const sixteenStatuses = {
+      'notCalled', 'inProgress', 'passed', 'succeeded', 'failed',
+    };
+    final sixteenStatus = json['sixteenCallStatus'];
+    if (sixteenStatus != null &&
+        (sixteenStatus is! String ||
+            !sixteenStatuses.contains(sixteenStatus))) {
+      throw const FormatException('Invalid saved 16-call status.');
+    }
+
     final completedTricks = _intValue(json, 'completedTricks');
     final biddingTeamTricks = _intValue(json, 'biddingTeamTricks');
     if (completedTricks < 0 || completedTricks > 8 ||
