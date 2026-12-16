@@ -97,6 +97,69 @@ void main() {
       );
     });
 
+    test('rejects malformed trick metadata with a format error', () {
+      final base = {
+        'version': 1,
+        'dealerIndex': 0,
+        'dealerAdvanced': false,
+        'teamAScore': 0,
+        'teamBScore': 0,
+        'playerCount': 4,
+      };
+
+      expect(
+        () => GameStateSnapshot.fromJson({
+          ...base,
+          'trickPlays': ['not-a-play'],
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => GameStateSnapshot.fromJson({
+          ...base,
+          'trickPlays': [
+            {'playerIndex': 'one', 'card': {}},
+          ],
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => GameStateSnapshot.fromJson({
+          ...base,
+          'trickPlays': [
+            {'playerIndex': 1, 'card': 'not-a-card'},
+          ],
+        }),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects invalid bidding and 16-call metadata', () {
+      final base = {
+        'version': 1,
+        'dealerIndex': 0,
+        'dealerAdvanced': false,
+        'teamAScore': 0,
+        'teamBScore': 0,
+      };
+
+      expect(
+        () => GameStateSnapshot.fromJson({...base, 'biddingTeam': 2}),
+        throwsFormatException,
+      );
+      expect(
+        () => GameStateSnapshot.fromJson({...base, 'bidAmount': 9}),
+        throwsFormatException,
+      );
+      expect(
+        () => GameStateSnapshot.fromJson({
+          ...base,
+          'sixteenCallStatus': 'maybe',
+        }),
+        throwsFormatException,
+      );
+    });
+
     test('rejects snapshots from unsupported future versions', () {
       expect(
         () => GameStateSnapshot.fromJson({
