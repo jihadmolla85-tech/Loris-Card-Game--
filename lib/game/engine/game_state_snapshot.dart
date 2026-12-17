@@ -171,6 +171,52 @@ class GameStateSnapshot {
         throw const FormatException('Saved player index is out of range.');
       }
     }
+    final sixteenCompletedTricks =
+        _intValue(json, 'sixteenCompletedTricks');
+    final sixteenBiddingTeamTricks =
+        _intValue(json, 'sixteenBiddingTeamTricks');
+    final sixteenBiddingTeamPoints =
+        _intValue(json, 'sixteenBiddingTeamPoints');
+    final sixteenOpposingTeamPoints =
+        _intValue(json, 'sixteenOpposingTeamPoints');
+    if (sixteenCompletedTricks < 0 || sixteenCompletedTricks > 8 ||
+        sixteenBiddingTeamTricks < 0 ||
+        sixteenBiddingTeamTricks > sixteenCompletedTricks) {
+      throw const FormatException('Invalid saved 16-call trick counters.');
+    }
+    if (sixteenBiddingTeamPoints.abs() > 16 ||
+        sixteenOpposingTeamPoints.abs() > 16 ||
+        sixteenBiddingTeamPoints != -sixteenOpposingTeamPoints) {
+      throw const FormatException('Invalid saved 16-call score result.');
+    }
+    if (sixteenStatus == 'inProgress' &&
+        (sixteenCompletedTricks == 0 ||
+            sixteenCompletedTricks >= 8 ||
+            sixteenBiddingTeamTricks != sixteenCompletedTricks ||
+            biddingTeam == null ||
+            json['bidAmount'] is! int ||
+            (json['bidAmount'] as int) < 4 ||
+            (json['bidAmount'] as int) > 7 ||
+            json['sixteenCallerIndex'] is! int ||
+            json['sixteenLastTrickWinnerIndex'] is! int ||
+            json['sixteenCallerIndex'] !=
+                json['sixteenLastTrickWinnerIndex'] ||
+            (json['sixteenCallerIndex'] as int) % 2 != biddingTeam)) {
+      throw const FormatException('Inconsistent saved 16-call state.');
+    }
+    if (sixteenStatus == 'succeeded' &&
+        (sixteenCompletedTricks != 8 ||
+            sixteenBiddingTeamPoints != 16 ||
+            sixteenOpposingTeamPoints != -16)) {
+      throw const FormatException('Invalid successful 16-call result.');
+    }
+    if (sixteenStatus == 'failed' &&
+        (sixteenCompletedTricks < 1 ||
+            sixteenBiddingTeamPoints != -16 ||
+            sixteenOpposingTeamPoints != 16)) {
+      throw const FormatException('Invalid failed 16-call result.');
+    }
+
     final hasSixteenCallState = const [
       'sixteenCallStatus',
       'sixteenCompletedTricks',
