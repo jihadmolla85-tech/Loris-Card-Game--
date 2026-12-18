@@ -294,5 +294,38 @@ void main() {
       );
       expect(engine.status, SixteenCallStatus.notCalled);
     });
+    test('bid of seven opens the one-trick 16-call window immediately', () {
+      engine = createEngine(bid: 7);
+      for (final winner in [0, 2, 0, 2, 0, 2, 0]) {
+        engine.recordTrickWinner(winner);
+      }
+
+      expect(engine.completedTricks, 7);
+      expect(engine.biddingTeamTricks, 7);
+      expect(engine.canCall, isTrue);
+      engine.call16(callerPlayerIndex: 0);
+      engine.recordTrickWinner(2);
+
+      expect(engine.status, SixteenCallStatus.succeeded);
+      expect(engine.biddingTeamPoints, 16);
+      expect(engine.opposingTeamPoints, -16);
+    });
+
+    test('bid of seven fails immediately if the final trick is lost', () {
+      engine = createEngine(bid: 7);
+      for (final winner in [0, 2, 0, 2, 0, 2, 0]) {
+        engine.recordTrickWinner(winner);
+      }
+
+      expect(engine.canCall, isTrue);
+      engine.call16(callerPlayerIndex: 0);
+      engine.recordTrickWinner(1);
+
+      expect(engine.status, SixteenCallStatus.failed);
+      expect(engine.biddingTeamPoints, -16);
+      expect(engine.opposingTeamPoints, 16);
+      expect(engine.isRoundEnded, isTrue);
+    });
+
   });
 }
