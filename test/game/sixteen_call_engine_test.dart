@@ -327,5 +327,24 @@ void main() {
       expect(engine.isRoundEnded, isTrue);
     });
 
+
+    test('six-player Team A cannot regain CALL 16 after an opponent trick', () {
+      engine = createEngine(players: 6, team: 0);
+
+      // Team B wins first; Team A later reaches its four-trick bid.
+      for (final winner in [1, 0, 2, 4, 0, 2]) {
+        engine.recordTrickWinner(winner);
+      }
+
+      expect(engine.completedTricks, 6);
+      expect(engine.biddingTeamTricks, 4);
+      expect(engine.canCall, isFalse);
+      expect(
+        () => engine.call16(callerPlayerIndex: 2),
+        throwsStateError,
+      );
+      expect(engine.status, SixteenCallStatus.notCalled);
+    });
+
   });
 }
