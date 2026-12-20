@@ -332,7 +332,7 @@ void main() {
       engine = createEngine(players: 6, team: 0);
 
       // Team B wins first; Team A later reaches its four-trick bid.
-      for (final winner in [1, 0, 2, 4, 0, 2]) {
+      for (final winner in [1, 0, 2, 4, 0, 1]) {
         engine.recordTrickWinner(winner);
       }
 
