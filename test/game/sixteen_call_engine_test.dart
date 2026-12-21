@@ -258,12 +258,13 @@ void main() {
 
       // Team A takes the opening trick. Team B then reaches its four-trick
       // contract, but the one-opponent-trick rule remains permanently active.
-      for (final winner in [0, 1, 3, 1, 3, 1]) {
+      for (final winner in [0, 1, 3, 1, 3]) {
         engine.recordTrickWinner(winner);
       }
 
-      expect(engine.completedTricks, 6);
-      expect(engine.biddingTeamTricks, 5);
+      // The fifth trick is the exact-bid boundary; no prompt may appear.
+      expect(engine.completedTricks, 5);
+      expect(engine.biddingTeamTricks, 4);
       expect(engine.canCall, isFalse);
       expect(
         () => engine.call16(callerPlayerIndex: 1),
