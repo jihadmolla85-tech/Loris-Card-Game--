@@ -253,6 +253,25 @@ void main() {
       );
     });
 
+    test('four-player Team B cannot regain CALL 16 after an opponent trick', () {
+      engine = createEngine(team: 1);
+
+      // Team A takes the opening trick. Team B then reaches its four-trick
+      // contract, but the one-opponent-trick rule remains permanently active.
+      for (final winner in [0, 1, 3, 1, 3, 1]) {
+        engine.recordTrickWinner(winner);
+      }
+
+      expect(engine.completedTricks, 6);
+      expect(engine.biddingTeamTricks, 5);
+      expect(engine.canCall, isFalse);
+      expect(
+        () => engine.call16(callerPlayerIndex: 1),
+        throwsStateError,
+      );
+      expect(engine.status, SixteenCallStatus.notCalled);
+    });
+
     test('offers the exact-bid call in a six-player game for team B', () {
       engine = createEngine(players: 6, team: 1);
 
