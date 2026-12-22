@@ -296,6 +296,30 @@ void main() {
       expect(engine.opposingTeamPoints, 16);
     });
 
+    test('four-player Team B can call at the exact bid and win all remaining tricks', () {
+      engine = createEngine(team: 1);
+
+      // In a four-player A-B-A-B layout, odd player indices are Team B.
+      for (final winner in [1, 3, 1, 3]) {
+        engine.recordTrickWinner(winner);
+      }
+
+      expect(engine.completedTricks, 4);
+      expect(engine.biddingTeamTricks, 4);
+      expect(engine.canCall, isTrue);
+
+      // The last-trick winner alone is allowed to make the call.
+      engine.call16(callerPlayerIndex: 3);
+      for (final winner in [1, 3, 1, 3]) {
+        engine.recordTrickWinner(winner);
+      }
+
+      expect(engine.status, SixteenCallStatus.succeeded);
+      expect(engine.biddingTeamPoints, 16);
+      expect(engine.opposingTeamPoints, -16);
+      expect(engine.isRoundEnded, isTrue);
+    });
+
     test('six-player Team B cannot call after any opponent trick', () {
       engine = createEngine(players: 6, team: 1);
 
