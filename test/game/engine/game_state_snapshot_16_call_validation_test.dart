@@ -62,6 +62,37 @@ void main() {
       );
     });
 
+    test('rejects a save that skips the exact-bid 16-call decision', () {
+      final json = validSave(
+        status: 'notCalled',
+        completed: 4,
+        biddingTricks: 4,
+      )
+        ..['bidAmount'] = 4
+        ..['biddingTeam'] = 0
+        ..['sixteenLastTrickWinnerIndex'] = 2;
+
+      expect(
+        () => GameStateSnapshot.fromJson(json),
+        throwsFormatException,
+      );
+    });
+
+    test('allows a passed save after the exact-bid decision was resolved', () {
+      final json = validSave(
+        status: 'passed',
+        completed: 5,
+        biddingTricks: 5,
+      )
+        ..['bidAmount'] = 4
+        ..['biddingTeam'] = 0
+        ..['sixteenLastTrickWinnerIndex'] = 2;
+
+      final snapshot = GameStateSnapshot.fromJson(json);
+      expect(snapshot.sixteenCallStatus, 'passed');
+      expect(snapshot.completedTricks, 5);
+    });
+
     test('accepts a consistent completed 16-call success', () {
       final snapshot = GameStateSnapshot.fromJson(validSave(
         status: 'succeeded',
