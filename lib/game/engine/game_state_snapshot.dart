@@ -189,6 +189,32 @@ class GameStateSnapshot {
         sixteenBiddingTeamPoints != -sixteenOpposingTeamPoints) {
       throw const FormatException('Invalid saved 16-call score result.');
     }
+    // A current-format save cannot remain undecided after the bidding
+    // team has reached its exact bid with a clean sweep. The qualifying
+    // trick must have triggered CALL 16/PASS before another trick was played.
+    // Legacy saves are handled separately by restoreSnapshot's fail-closed
+    // migration path and are not rejected by this current-format check.
+    final hasSixteenCallState = const [
+      'sixteenCallStatus',
+      'sixteenCompletedTricks',
+      'sixteenBiddingTeamTricks',
+      'sixteenLastTrickWinnerIndex',
+      'sixteenCallerIndex',
+      'sixteenBiddingTeamPoints',
+      'sixteenOpposingTeamPoints',
+    ].every(json.containsKey);
+    if (hasSixteenCallState &&
+        sixteenStatus == 'notCalled' &&
+        bidAmount is int &&
+        bidAmount >= 4 &&
+        bidAmount <= 7 &&
+        completedTricks >= bidAmount &&
+        biddingTeamTricks == completedTricks) {
+      throw const FormatException(
+        'Unresolved 16-call opportunity in saved game.',
+      );
+    }
+
     if (sixteenStatus == 'inProgress' &&
         (sixteenCompletedTricks == 0 ||
             sixteenCompletedTricks >= 8 ||
@@ -216,16 +242,6 @@ class GameStateSnapshot {
             sixteenOpposingTeamPoints != 16)) {
       throw const FormatException('Invalid failed 16-call result.');
     }
-
-    final hasSixteenCallState = const [
-      'sixteenCallStatus',
-      'sixteenCompletedTricks',
-      'sixteenBiddingTeamTricks',
-      'sixteenLastTrickWinnerIndex',
-      'sixteenCallerIndex',
-      'sixteenBiddingTeamPoints',
-      'sixteenOpposingTeamPoints',
-    ].every(json.containsKey);
 
     return GameStateSnapshot(
       version: version,
