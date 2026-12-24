@@ -93,6 +93,22 @@ void main() {
       expect(snapshot.completedTricks, 5);
     });
 
+    test('rejects a passed state before the bidding team reaches its bid', () {
+      final json = validSave(
+        status: 'passed',
+        completed: 2,
+        biddingTricks: 2,
+      )
+        ..['bidAmount'] = 4
+        ..['biddingTeam'] = 0
+        ..['sixteenLastTrickWinnerIndex'] = 2;
+
+      expect(
+        () => GameStateSnapshot.fromJson(json),
+        throwsFormatException,
+      );
+    });
+
     test('accepts a consistent completed 16-call success', () {
       final snapshot = GameStateSnapshot.fromJson(validSave(
         status: 'succeeded',
