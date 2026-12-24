@@ -230,6 +230,21 @@ class GameStateSnapshot {
             (json['sixteenCallerIndex'] as int) % 2 != biddingTeam)) {
       throw const FormatException('Inconsistent saved 16-call state.');
     }
+    if (sixteenStatus == 'passed' &&
+        (bidAmount is! int ||
+            bidAmount < 4 ||
+            bidAmount > 7 ||
+            biddingTeam is! int ||
+            completedTricks < bidAmount ||
+            biddingTeamTricks < bidAmount ||
+            sixteenCompletedTricks != completedTricks ||
+            sixteenBiddingTeamTricks != biddingTeamTricks ||
+            json['sixteenCallerIndex'] != null ||
+            sixteenBiddingTeamPoints != 0 ||
+            sixteenOpposingTeamPoints != 0)) {
+      throw const FormatException('Invalid passed 16-call state.');
+    }
+
     if (sixteenStatus == 'succeeded' &&
         (sixteenCompletedTricks != 8 ||
             sixteenBiddingTeamPoints != 16 ||
