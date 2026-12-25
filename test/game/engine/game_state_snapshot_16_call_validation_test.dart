@@ -7,6 +7,8 @@ Map<String, dynamic> validSave({
   int biddingTricks = 0,
   int teamPoints = 0,
   int opponentPoints = 0,
+  int roundCompleted = 0,
+  int roundBiddingTricks = 0,
 }) => {
       'version': 1,
       'dealerIndex': 0,
@@ -17,6 +19,8 @@ Map<String, dynamic> validSave({
       'hands': <dynamic>[],
       'originalDeck': <dynamic>[],
       'trickPlays': <dynamic>[],
+      'completedTricks': roundCompleted,
+      'biddingTeamTricks': roundBiddingTricks,
       'sixteenCallStatus': status,
       'sixteenCompletedTricks': completed,
       'sixteenBiddingTeamTricks': biddingTricks,
@@ -67,6 +71,8 @@ void main() {
         status: 'notCalled',
         completed: 4,
         biddingTricks: 4,
+        roundCompleted: 4,
+        roundBiddingTricks: 4,
       )
         ..['bidAmount'] = 4
         ..['biddingTeam'] = 0
@@ -83,6 +89,8 @@ void main() {
         status: 'passed',
         completed: 5,
         biddingTricks: 5,
+        roundCompleted: 5,
+        roundBiddingTricks: 5,
       )
         ..['bidAmount'] = 4
         ..['biddingTeam'] = 0
@@ -98,6 +106,8 @@ void main() {
         status: 'passed',
         completed: 2,
         biddingTricks: 2,
+        roundCompleted: 2,
+        roundBiddingTricks: 2,
       )
         ..['bidAmount'] = 4
         ..['biddingTeam'] = 0
