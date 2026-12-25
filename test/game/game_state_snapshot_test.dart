@@ -24,6 +24,8 @@ void main() {
         teamAScore: 0,
         teamBScore: 0,
         playerCount: 6,
+        biddingTeam: 1,
+        bidAmount: 4,
         completedTricks: 4,
         biddingTeamTricks: 4,
         sixteenCallStatus: 'passed',
