@@ -24,6 +24,10 @@ Map<String, dynamic> validSave({
       'sixteenCallStatus': status,
       'sixteenCompletedTricks': completed,
       'sixteenBiddingTeamTricks': biddingTricks,
+      // Include nullable keys too: their presence identifies a current-format
+      // save. Omitting them intentionally exercises legacy-save migration.
+      'sixteenLastTrickWinnerIndex': null,
+      'sixteenCallerIndex': null,
       'sixteenBiddingTeamPoints': teamPoints,
       'sixteenOpposingTeamPoints': opponentPoints,
     };
