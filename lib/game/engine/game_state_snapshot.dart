@@ -13,6 +13,7 @@ class GameStateSnapshot {
     this.originalDeck = const [],
     this.hands = const [],
     this.trumpSuit,
+    this.lorisTrump = false,
     this.biddingTeam,
     this.bidAmount,
     this.trickPlays = const [],
@@ -27,6 +28,7 @@ class GameStateSnapshot {
     this.sixteenCallerIndex,
     this.sixteenBiddingTeamPoints = 0,
     this.sixteenOpposingTeamPoints = 0,
+    this.hasSixteenCallState = true,
     this.redealShouldRedeal = false,
     this.redealReasons = const [],
     this.redealDealerIndex,
@@ -43,6 +45,7 @@ class GameStateSnapshot {
   final List<List<Card>> hands;
 
   final Suit? trumpSuit;
+  final bool lorisTrump;
   final int? biddingTeam;
   final int? bidAmount;
   final List<SnapshotTrickPlay> trickPlays;
@@ -59,6 +62,8 @@ class GameStateSnapshot {
   final int? sixteenCallerIndex;
   final int sixteenBiddingTeamPoints;
   final int sixteenOpposingTeamPoints;
+  /// False when loading a pre-16-call save that omitted the rule-state fields.
+  final bool hasSixteenCallState;
 
   final bool redealShouldRedeal;
   final List<String> redealReasons;
@@ -76,6 +81,7 @@ class GameStateSnapshot {
             .map((hand) => hand.map(_cardToJson).toList())
             .toList(),
         'trumpSuit': trumpSuit?.name,
+        'lorisTrump': lorisTrump,
         'biddingTeam': biddingTeam,
         'bidAmount': bidAmount,
         'trickPlays': trickPlays.map((play) => play.toJson()).toList(),
@@ -104,6 +110,153 @@ class GameStateSnapshot {
     final rawHands = json['hands'] as List? ?? const [];
     final rawDeck = json['originalDeck'] as List? ?? const [];
     final rawPlays = json['trickPlays'] as List? ?? const [];
+    final playerCount = json['playerCount'] as int?;
+    if (playerCount != null && playerCount != 4 && playerCount != 6) {
+      throw FormatException('Unsupported saved player count: $playerCount');
+    }
+    if (playerCount != null && rawHands.isNotEmpty &&
+        rawHands.length != playerCount) {
+      throw FormatException(
+        'Saved hand count does not match player count.',
+      );
+    }
+    for (final value in rawPlays) {
+      if (value is! Map) {
+        throw const FormatException('Invalid trick play in saved game.');
+      }
+      final play = Map<String, dynamic>.from(value);
+      if (play['playerIndex'] is! int || play['card'] is! Map) {
+        throw const FormatException('Invalid trick play in saved game.');
+      }
+    }
+    final biddingTeam = json['biddingTeam'];
+    if ((biddingTeam != null && biddingTeam is! int) ||
+        (biddingTeam is int && biddingTeam != 0 && biddingTeam != 1)) {
+      throw const FormatException('Invalid saved bidding team.');
+    }
+    final bidAmount = json['bidAmount'];
+    if (bidAmount != null &&
+        (bidAmount is! int || bidAmount < 4 || bidAmount > 8)) {
+      throw const FormatException('Invalid saved bid amount.');
+    }
+    const sixteenStatuses = {
+      'notCalled', 'inProgress', 'passed', 'succeeded', 'failed',
+    };
+    final sixteenStatus = json['sixteenCallStatus'];
+    if (sixteenStatus != null &&
+        (sixteenStatus is! String ||
+            !sixteenStatuses.contains(sixteenStatus))) {
+      throw const FormatException('Invalid saved 16-call status.');
+    }
+
+    final completedTricks = _intValue(json, 'completedTricks');
+    final biddingTeamTricks = _intValue(json, 'biddingTeamTricks');
+    if (completedTricks < 0 || completedTricks > 8 ||
+        biddingTeamTricks < 0 || biddingTeamTricks > completedTricks) {
+      throw const FormatException('Invalid saved trick counters.');
+    }
+    if (playerCount != null) {
+      final indexedPlayers = <int>[
+        _intValue(json, 'dealerIndex'),
+        if (json['firstPlayerIndex'] is int)
+          json['firstPlayerIndex'] as int,
+        if (json['sixteenLastTrickWinnerIndex'] is int)
+          json['sixteenLastTrickWinnerIndex'] as int,
+        if (json['sixteenCallerIndex'] is int)
+          json['sixteenCallerIndex'] as int,
+        ...rawPlays.map((value) =>
+            Map<String, dynamic>.from(value as Map)['playerIndex'] as int),
+      ];
+      if (indexedPlayers.any((index) => index < 0 || index >= playerCount)) {
+        throw const FormatException('Saved player index is out of range.');
+      }
+    }
+    final sixteenCompletedTricks =
+        _intValue(json, 'sixteenCompletedTricks');
+    final sixteenBiddingTeamTricks =
+        _intValue(json, 'sixteenBiddingTeamTricks');
+    final sixteenBiddingTeamPoints =
+        _intValue(json, 'sixteenBiddingTeamPoints');
+    final sixteenOpposingTeamPoints =
+        _intValue(json, 'sixteenOpposingTeamPoints');
+    if (sixteenCompletedTricks < 0 || sixteenCompletedTricks > 8 ||
+        sixteenBiddingTeamTricks < 0 ||
+        sixteenBiddingTeamTricks > sixteenCompletedTricks) {
+      throw const FormatException('Invalid saved 16-call trick counters.');
+    }
+    if (sixteenBiddingTeamPoints.abs() > 16 ||
+        sixteenOpposingTeamPoints.abs() > 16 ||
+        sixteenBiddingTeamPoints != -sixteenOpposingTeamPoints) {
+      throw const FormatException('Invalid saved 16-call score result.');
+    }
+    // A current-format save cannot remain undecided after the bidding
+    // team has reached its exact bid with a clean sweep. The qualifying
+    // trick must have triggered CALL 16/PASS before another trick was played.
+    // Legacy saves are handled separately by restoreSnapshot's fail-closed
+    // migration path and are not rejected by this current-format check.
+    final hasSixteenCallState = const [
+      'sixteenCallStatus',
+      'sixteenCompletedTricks',
+      'sixteenBiddingTeamTricks',
+      'sixteenLastTrickWinnerIndex',
+      'sixteenCallerIndex',
+      'sixteenBiddingTeamPoints',
+      'sixteenOpposingTeamPoints',
+    ].every(json.containsKey);
+    if (hasSixteenCallState &&
+        sixteenStatus == 'notCalled' &&
+        bidAmount is int &&
+        bidAmount >= 4 &&
+        bidAmount <= 7 &&
+        completedTricks >= bidAmount &&
+        biddingTeamTricks == completedTricks) {
+      throw const FormatException(
+        'Unresolved 16-call opportunity in saved game.',
+      );
+    }
+
+    if (sixteenStatus == 'inProgress' &&
+        (sixteenCompletedTricks == 0 ||
+            sixteenCompletedTricks >= 8 ||
+            sixteenBiddingTeamTricks != sixteenCompletedTricks ||
+            biddingTeam == null ||
+            json['bidAmount'] is! int ||
+            (json['bidAmount'] as int) < 4 ||
+            (json['bidAmount'] as int) > 7 ||
+            json['sixteenCallerIndex'] is! int ||
+            json['sixteenLastTrickWinnerIndex'] is! int ||
+            json['sixteenCallerIndex'] !=
+                json['sixteenLastTrickWinnerIndex'] ||
+            (json['sixteenCallerIndex'] as int) % 2 != biddingTeam)) {
+      throw const FormatException('Inconsistent saved 16-call state.');
+    }
+    if (sixteenStatus == 'passed' &&
+        (bidAmount is! int ||
+            bidAmount < 4 ||
+            bidAmount > 7 ||
+            biddingTeam is! int ||
+            completedTricks < bidAmount ||
+            biddingTeamTricks < bidAmount ||
+            sixteenCompletedTricks != completedTricks ||
+            sixteenBiddingTeamTricks != biddingTeamTricks ||
+            json['sixteenCallerIndex'] != null ||
+            sixteenBiddingTeamPoints != 0 ||
+            sixteenOpposingTeamPoints != 0)) {
+      throw const FormatException('Invalid passed 16-call state.');
+    }
+
+    if (sixteenStatus == 'succeeded' &&
+        (sixteenCompletedTricks != 8 ||
+            sixteenBiddingTeamPoints != 16 ||
+            sixteenOpposingTeamPoints != -16)) {
+      throw const FormatException('Invalid successful 16-call result.');
+    }
+    if (sixteenStatus == 'failed' &&
+        (sixteenCompletedTricks < 1 ||
+            sixteenBiddingTeamPoints != -16 ||
+            sixteenOpposingTeamPoints != 16)) {
+      throw const FormatException('Invalid failed 16-call result.');
+    }
 
     return GameStateSnapshot(
       version: version,
@@ -111,7 +264,7 @@ class GameStateSnapshot {
       dealerAdvanced: _boolValue(json, 'dealerAdvanced'),
       teamAScore: _intValue(json, 'teamAScore'),
       teamBScore: _intValue(json, 'teamBScore'),
-      playerCount: json['playerCount'] as int?,
+      playerCount: playerCount,
       originalDeck: rawDeck
           .map((value) => _cardFromJson(
                 Map<String, dynamic>.from(value as Map),
@@ -125,6 +278,7 @@ class GameStateSnapshot {
               .toList())
           .toList(),
       trumpSuit: _suitFromName(json['trumpSuit'] as String?),
+      lorisTrump: _boolValue(json, 'lorisTrump'),
       biddingTeam: json['biddingTeam'] as int?,
       bidAmount: json['bidAmount'] as int?,
       trickPlays: rawPlays
@@ -133,8 +287,8 @@ class GameStateSnapshot {
               ))
           .toList(),
       firstPlayerIndex: json['firstPlayerIndex'] as int?,
-      completedTricks: _intValue(json, 'completedTricks'),
-      biddingTeamTricks: _intValue(json, 'biddingTeamTricks'),
+      completedTricks: completedTricks,
+      biddingTeamTricks: biddingTeamTricks,
       isRoundScored: _boolValue(json, 'isRoundScored'),
       sixteenCallStatus:
           json['sixteenCallStatus'] as String? ?? 'notCalled',
@@ -149,6 +303,7 @@ class GameStateSnapshot {
           _intValue(json, 'sixteenBiddingTeamPoints'),
       sixteenOpposingTeamPoints:
           _intValue(json, 'sixteenOpposingTeamPoints'),
+      hasSixteenCallState: hasSixteenCallState,
       redealShouldRedeal: _boolValue(json, 'redealShouldRedeal'),
       redealReasons: (json['redealReasons'] as List? ?? const [])
           .map((value) => value.toString())

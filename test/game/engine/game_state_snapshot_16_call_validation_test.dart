@@ -1,0 +1,138 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:loris_card_game/game/engine/game_state_snapshot.dart';
+
+Map<String, dynamic> validSave({
+  String status = 'notCalled',
+  int completed = 0,
+  int biddingTricks = 0,
+  int teamPoints = 0,
+  int opponentPoints = 0,
+  int roundCompleted = 0,
+  int roundBiddingTricks = 0,
+}) => {
+      'version': 1,
+      'dealerIndex': 0,
+      'dealerAdvanced': false,
+      'teamAScore': 0,
+      'teamBScore': 0,
+      'playerCount': 4,
+      'hands': <dynamic>[],
+      'originalDeck': <dynamic>[],
+      'trickPlays': <dynamic>[],
+      'completedTricks': roundCompleted,
+      'biddingTeamTricks': roundBiddingTricks,
+      'sixteenCallStatus': status,
+      'sixteenCompletedTricks': completed,
+      'sixteenBiddingTeamTricks': biddingTricks,
+      // Include nullable keys too: their presence identifies a current-format
+      // save. Omitting them intentionally exercises legacy-save migration.
+      'sixteenLastTrickWinnerIndex': null,
+      'sixteenCallerIndex': null,
+      'sixteenBiddingTeamPoints': teamPoints,
+      'sixteenOpposingTeamPoints': opponentPoints,
+    };
+
+void main() {
+  group('GameStateSnapshot 16-call validation', () {
+    test('rejects a bidding-team trick count above completed tricks', () {
+      final json = validSave(completed: 2, biddingTricks: 3);
+      expect(
+        () => GameStateSnapshot.fromJson(json),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects non-opposite 16-call score results', () {
+      final json = validSave(
+        status: 'failed',
+        completed: 5,
+        biddingTricks: 4,
+        teamPoints: -16,
+        opponentPoints: -16,
+      );
+      expect(
+        () => GameStateSnapshot.fromJson(json),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects a successful call before all eight tricks finish', () {
+      final json = validSave(
+        status: 'succeeded',
+        completed: 7,
+        biddingTricks: 7,
+        teamPoints: 16,
+        opponentPoints: -16,
+      );
+      expect(
+        () => GameStateSnapshot.fromJson(json),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects a save that skips the exact-bid 16-call decision', () {
+      final json = validSave(
+        status: 'notCalled',
+        completed: 4,
+        biddingTricks: 4,
+        roundCompleted: 4,
+        roundBiddingTricks: 4,
+      )
+        ..['bidAmount'] = 4
+        ..['biddingTeam'] = 0
+        ..['sixteenLastTrickWinnerIndex'] = 2;
+
+      expect(
+        () => GameStateSnapshot.fromJson(json),
+        throwsFormatException,
+      );
+    });
+
+    test('allows a passed save after the exact-bid decision was resolved', () {
+      final json = validSave(
+        status: 'passed',
+        completed: 5,
+        biddingTricks: 5,
+        roundCompleted: 5,
+        roundBiddingTricks: 5,
+      )
+        ..['bidAmount'] = 4
+        ..['biddingTeam'] = 0
+        ..['sixteenLastTrickWinnerIndex'] = 2;
+
+      final snapshot = GameStateSnapshot.fromJson(json);
+      expect(snapshot.sixteenCallStatus, 'passed');
+      expect(snapshot.completedTricks, 5);
+    });
+
+    test('rejects a passed state before the bidding team reaches its bid', () {
+      final json = validSave(
+        status: 'passed',
+        completed: 2,
+        biddingTricks: 2,
+        roundCompleted: 2,
+        roundBiddingTricks: 2,
+      )
+        ..['bidAmount'] = 4
+        ..['biddingTeam'] = 0
+        ..['sixteenLastTrickWinnerIndex'] = 2;
+
+      expect(
+        () => GameStateSnapshot.fromJson(json),
+        throwsFormatException,
+      );
+    });
+
+    test('accepts a consistent completed 16-call success', () {
+      final snapshot = GameStateSnapshot.fromJson(validSave(
+        status: 'succeeded',
+        completed: 8,
+        biddingTricks: 8,
+        teamPoints: 16,
+        opponentPoints: -16,
+      ));
+      expect(snapshot.sixteenCallStatus, 'succeeded');
+      expect(snapshot.sixteenCompletedTricks, 8);
+    });
+  });
+}
