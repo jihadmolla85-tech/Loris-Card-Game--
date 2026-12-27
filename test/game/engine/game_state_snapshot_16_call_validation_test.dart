@@ -70,6 +70,25 @@ void main() {
       );
     });
 
+    test('rejects 16-call counters that diverge from round counters', () {
+      final json = validSave(
+        status: 'inProgress',
+        completed: 4,
+        biddingTricks: 4,
+        roundCompleted: 3,
+        roundBiddingTricks: 3,
+      )
+        ..['bidAmount'] = 4
+        ..['biddingTeam'] = 0
+        ..['sixteenLastTrickWinnerIndex'] = 2
+        ..['sixteenCallerIndex'] = 2;
+
+      expect(
+        () => GameStateSnapshot.fromJson(json),
+        throwsFormatException,
+      );
+    });
+
     test('rejects a save that skips the exact-bid 16-call decision', () {
       final json = validSave(
         status: 'notCalled',
