@@ -184,6 +184,19 @@ class GameStateSnapshot {
         sixteenBiddingTeamTricks > sixteenCompletedTricks) {
       throw const FormatException('Invalid saved 16-call trick counters.');
     }
+    // For bids that support 16-call, the duplicated round and rule
+    // counters must describe the same completed tricks. A mismatched save
+    // could otherwise restore a clean-sweep opportunity from stale counters.
+    if (hasSixteenCallState &&
+        bidAmount is int &&
+        bidAmount >= 4 &&
+        bidAmount <= 7 &&
+        (sixteenCompletedTricks != completedTricks ||
+            sixteenBiddingTeamTricks != biddingTeamTricks)) {
+      throw const FormatException(
+        'Saved 16-call counters do not match round counters.',
+      );
+    }
     if (sixteenBiddingTeamPoints.abs() > 16 ||
         sixteenOpposingTeamPoints.abs() > 16 ||
         sixteenBiddingTeamPoints != -sixteenOpposingTeamPoints) {
