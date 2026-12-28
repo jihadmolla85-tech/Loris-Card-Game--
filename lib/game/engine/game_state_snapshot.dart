@@ -184,6 +184,16 @@ class GameStateSnapshot {
         sixteenBiddingTeamTricks > sixteenCompletedTricks) {
       throw const FormatException('Invalid saved 16-call trick counters.');
     }
+    final hasSixteenCallState = const [
+      'sixteenCallStatus',
+      'sixteenCompletedTricks',
+      'sixteenBiddingTeamTricks',
+      'sixteenLastTrickWinnerIndex',
+      'sixteenCallerIndex',
+      'sixteenBiddingTeamPoints',
+      'sixteenOpposingTeamPoints',
+    ].every(json.containsKey);
+
     // For bids that support 16-call, the duplicated round and rule
     // counters must describe the same completed tricks. A mismatched save
     // could otherwise restore a clean-sweep opportunity from stale counters.
@@ -207,15 +217,6 @@ class GameStateSnapshot {
     // trick must have triggered CALL 16/PASS before another trick was played.
     // Legacy saves are handled separately by restoreSnapshot's fail-closed
     // migration path and are not rejected by this current-format check.
-    final hasSixteenCallState = const [
-      'sixteenCallStatus',
-      'sixteenCompletedTricks',
-      'sixteenBiddingTeamTricks',
-      'sixteenLastTrickWinnerIndex',
-      'sixteenCallerIndex',
-      'sixteenBiddingTeamPoints',
-      'sixteenOpposingTeamPoints',
-    ].every(json.containsKey);
     if (hasSixteenCallState &&
         sixteenStatus == 'notCalled' &&
         bidAmount is int &&
