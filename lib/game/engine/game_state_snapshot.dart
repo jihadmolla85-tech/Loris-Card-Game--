@@ -270,6 +270,8 @@ class GameStateSnapshot {
             sixteenBiddingTeamTricks != 8 ||
             json['sixteenCallerIndex'] is! int ||
             (json['sixteenCallerIndex'] as int) % 2 != biddingTeam ||
+            json['sixteenLastTrickWinnerIndex'] is! int ||
+            (json['sixteenLastTrickWinnerIndex'] as int) % 2 != biddingTeam ||
             sixteenBiddingTeamPoints != 16 ||
             sixteenOpposingTeamPoints != -16)) {
       throw const FormatException('Invalid successful 16-call result.');
