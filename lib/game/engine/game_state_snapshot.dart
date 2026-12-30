@@ -260,13 +260,33 @@ class GameStateSnapshot {
     }
 
     if (sixteenStatus == 'succeeded' &&
-        (sixteenCompletedTricks != 8 ||
+        (bidAmount is! int ||
+            bidAmount < 4 ||
+            bidAmount > 7 ||
+            biddingTeam is! int ||
+            completedTricks != 8 ||
+            biddingTeamTricks != 8 ||
+            sixteenCompletedTricks != 8 ||
+            sixteenBiddingTeamTricks != 8 ||
+            json['sixteenCallerIndex'] is! int ||
+            (json['sixteenCallerIndex'] as int) % 2 != biddingTeam ||
             sixteenBiddingTeamPoints != 16 ||
             sixteenOpposingTeamPoints != -16)) {
       throw const FormatException('Invalid successful 16-call result.');
     }
     if (sixteenStatus == 'failed' &&
-        (sixteenCompletedTricks < 1 ||
+        (bidAmount is! int ||
+            bidAmount < 4 ||
+            bidAmount > 7 ||
+            biddingTeam is! int ||
+            completedTricks <= bidAmount ||
+            biddingTeamTricks != bidAmount ||
+            sixteenCompletedTricks != completedTricks ||
+            sixteenBiddingTeamTricks != bidAmount ||
+            json['sixteenCallerIndex'] is! int ||
+            (json['sixteenCallerIndex'] as int) % 2 != biddingTeam ||
+            json['sixteenLastTrickWinnerIndex'] is! int ||
+            (json['sixteenLastTrickWinnerIndex'] as int) % 2 == biddingTeam ||
             sixteenBiddingTeamPoints != -16 ||
             sixteenOpposingTeamPoints != 16)) {
       throw const FormatException('Invalid failed 16-call result.');
