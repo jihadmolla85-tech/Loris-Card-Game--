@@ -162,6 +162,27 @@ void main() {
       expect(snapshot.sixteenCompletedTricks, 8);
     });
 
+    test('rejects a successful 16-call save with an opposing final trick winner', () {
+      final json = validSave(
+        status: 'succeeded',
+        completed: 8,
+        biddingTricks: 8,
+        teamPoints: 16,
+        opponentPoints: -16,
+        roundCompleted: 8,
+        roundBiddingTricks: 8,
+      )
+        ..['bidAmount'] = 4
+        ..['biddingTeam'] = 0
+        ..['sixteenCallerIndex'] = 2
+        ..['sixteenLastTrickWinnerIndex'] = 1;
+
+      expect(
+        () => GameStateSnapshot.fromJson(json),
+        throwsFormatException,
+      );
+    });
+
     test('rejects a successful 16-call save unless all eight tricks belong to the bidding team', () {
       final json = validSave(
         status: 'succeeded',
