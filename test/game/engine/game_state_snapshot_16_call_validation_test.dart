@@ -183,6 +183,27 @@ void main() {
       );
     });
 
+    test('accepts a failed 16-call save after the first remaining trick is lost', () {
+      final json = validSave(
+        status: 'failed',
+        completed: 5,
+        biddingTricks: 4,
+        teamPoints: -16,
+        opponentPoints: 16,
+        roundCompleted: 5,
+        roundBiddingTricks: 4,
+      )
+        ..['bidAmount'] = 4
+        ..['biddingTeam'] = 0
+        ..['sixteenCallerIndex'] = 2
+        ..['sixteenLastTrickWinnerIndex'] = 1;
+
+      final snapshot = GameStateSnapshot.fromJson(json);
+      expect(snapshot.sixteenCallStatus, 'failed');
+      expect(snapshot.sixteenBiddingTeamPoints, -16);
+      expect(snapshot.sixteenOpposingTeamPoints, 16);
+    });
+
     test('rejects a failed 16-call save without a lost remaining trick', () {
       final json = validSave(
         status: 'failed',
