@@ -143,15 +143,65 @@ void main() {
     });
 
     test('accepts a consistent completed 16-call success', () {
-      final snapshot = GameStateSnapshot.fromJson(validSave(
+      final json = validSave(
         status: 'succeeded',
         completed: 8,
         biddingTricks: 8,
         teamPoints: 16,
         opponentPoints: -16,
-      ));
+        roundCompleted: 8,
+        roundBiddingTricks: 8,
+      )
+        ..['bidAmount'] = 4
+        ..['biddingTeam'] = 0
+        ..['sixteenCallerIndex'] = 2
+        ..['sixteenLastTrickWinnerIndex'] = 2;
+
+      final snapshot = GameStateSnapshot.fromJson(json);
       expect(snapshot.sixteenCallStatus, 'succeeded');
       expect(snapshot.sixteenCompletedTricks, 8);
+    });
+
+    test('rejects a successful 16-call save unless all eight tricks belong to the bidding team', () {
+      final json = validSave(
+        status: 'succeeded',
+        completed: 8,
+        biddingTricks: 7,
+        teamPoints: 16,
+        opponentPoints: -16,
+        roundCompleted: 8,
+        roundBiddingTricks: 7,
+      )
+        ..['bidAmount'] = 4
+        ..['biddingTeam'] = 0
+        ..['sixteenCallerIndex'] = 2
+        ..['sixteenLastTrickWinnerIndex'] = 2;
+
+      expect(
+        () => GameStateSnapshot.fromJson(json),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects a failed 16-call save without a lost remaining trick', () {
+      final json = validSave(
+        status: 'failed',
+        completed: 4,
+        biddingTricks: 4,
+        teamPoints: -16,
+        opponentPoints: 16,
+        roundCompleted: 4,
+        roundBiddingTricks: 4,
+      )
+        ..['bidAmount'] = 4
+        ..['biddingTeam'] = 0
+        ..['sixteenCallerIndex'] = 2
+        ..['sixteenLastTrickWinnerIndex'] = 1;
+
+      expect(
+        () => GameStateSnapshot.fromJson(json),
+        throwsFormatException,
+      );
     });
   });
 }
