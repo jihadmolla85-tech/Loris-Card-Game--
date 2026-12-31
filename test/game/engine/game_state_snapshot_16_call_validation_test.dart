@@ -56,6 +56,40 @@ void main() {
       );
     });
 
+    test('rejects a pending 16-call with a pre-awarded score', () {
+      final json = validSave(
+        status: 'inProgress',
+        completed: 4,
+        biddingTricks: 4,
+        teamPoints: 16,
+        opponentPoints: -16,
+      )
+        ..['bidAmount'] = 4
+        ..['biddingTeam'] = 0
+        ..['sixteenLastTrickWinnerIndex'] = 2
+        ..['sixteenCallerIndex'] = 2;
+
+      expect(
+        () => GameStateSnapshot.fromJson(json),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects a not-called state with a stale score result', () {
+      final json = validSave(
+        status: 'notCalled',
+        completed: 2,
+        biddingTricks: 1,
+        teamPoints: -16,
+        opponentPoints: 16,
+      );
+
+      expect(
+        () => GameStateSnapshot.fromJson(json),
+        throwsFormatException,
+      );
+    });
+
     test('rejects a successful call before all eight tricks finish', () {
       final json = validSave(
         status: 'succeeded',
