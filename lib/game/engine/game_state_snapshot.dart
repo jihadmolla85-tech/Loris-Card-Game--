@@ -212,6 +212,16 @@ class GameStateSnapshot {
         sixteenBiddingTeamPoints != -sixteenOpposingTeamPoints) {
       throw const FormatException('Invalid saved 16-call score result.');
     }
+
+    // A score delta is only applied when a called 16 succeeds or fails.
+    // Pending and unavailable calls must never restore with a pre-awarded
+    // result, even if the two team deltas are perfectly opposite.
+    if ((sixteenStatus == 'notCalled' || sixteenStatus == 'inProgress') &&
+        (sixteenBiddingTeamPoints != 0 || sixteenOpposingTeamPoints != 0)) {
+      throw const FormatException(
+        'Unresolved 16-call state cannot contain a score result.',
+      );
+    }
     // A current-format save cannot remain undecided after the bidding
     // team has reached its exact bid with a clean sweep. The qualifying
     // trick must have triggered CALL 16/PASS before another trick was played.
