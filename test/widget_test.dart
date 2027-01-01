@@ -50,6 +50,9 @@ void main() {
     expect(find.text('GAME SETUP'), findsOneWidget);
     expect(find.text('CALL 16'), findsOneWidget);
     expect(find.text('SCORING'), findsOneWidget);
+    expect(find.textContaining('trumping is not compulsory'), findsOneWidget);
+    expect(find.textContaining('Overtrumping is never compulsory'), findsOneWidget);
+    expect(find.textContaining('ordinary Spades for that trick'), findsOneWidget);
 
     await tester.tap(find.text('CLOSE'));
     await tester.pumpAndSettle();

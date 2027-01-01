@@ -16,6 +16,9 @@ class TrickEngine {
   final int playerCount;
   final int dealerIndex;
   final Suit trumpSuit;
+  /// When true, the special LORIS card is the selected trump option;
+  /// ordinary suits do not trump one another in this mode.
+  final bool lorisTrump;
 
   final List<TrickPlay> plays = [];
 
@@ -27,6 +30,7 @@ class TrickEngine {
     required this.hands,
     required this.dealerIndex,
     required this.trumpSuit,
+    this.lorisTrump = false,
     this.completedTricks = 0,
     List<TrickPlay> initialPlays = const [],
     int? restoredFirstPlayerIndex,
@@ -100,11 +104,9 @@ class TrickEngine {
 
   /// Returns every card the player is allowed to play on this turn.
   ///
-  /// LORIS is always playable. Otherwise players must follow the led suit.
-  /// If void in the led suit, they must trump when they hold a trump card.
-  /// Whenever a trump has already been played, a higher trump must be used
-  /// when the player is void in the led suit (or when trump itself was led)
-  /// and such a higher trump is held.
+  /// Follow-suit is the only compulsory rule. LORIS is always playable.
+  /// When a player is void in the led suit, they may discard any card;
+  /// neither trumping nor overtrumping is mandatory.
   List<Card> legalCardsFor(int playerIndex) {
     if (isComplete) {
       throw StateError('Trick is already complete.');
@@ -126,54 +128,11 @@ class TrickEngine {
         .toList();
 
     if (ledSuitCards.isNotEmpty) {
-      // When trump was led, follow suit and overtrump if possible.
-      if (currentLedSuit == trumpSuit) {
-        final highestTrump = _highestTrumpRankAlreadyPlayed();
-        if (highestTrump != null && !plays.any((play) => play.card.isLoris)) {
-          final higher = ledSuitCards
-              .where((card) => (card.rank ?? 0) > highestTrump)
-              .toList();
-          if (higher.isNotEmpty) {
-            return List.unmodifiable([...higher, ...lorisCards]);
-          }
-        }
-      }
       return List.unmodifiable([...ledSuitCards, ...lorisCards]);
     }
 
-    // The player is void in the led suit. Trump is compulsory when held.
-    final trumps = hand
-        .where((card) => !card.isLoris && card.suit == trumpSuit)
-        .toList();
-    if (trumps.isEmpty) {
-      return List.unmodifiable(hand);
-    }
-
-    // LORIS is already unbeatable, so no ordinary trump can overtrump it.
-    if (plays.any((play) => play.card.isLoris)) {
-      return List.unmodifiable([...trumps, ...lorisCards]);
-    }
-
-    final highestTrump = _highestTrumpRankAlreadyPlayed();
-    if (highestTrump != null) {
-      final higher = trumps
-          .where((card) => (card.rank ?? 0) > highestTrump)
-          .toList();
-      if (higher.isNotEmpty) {
-        return List.unmodifiable([...higher, ...lorisCards]);
-      }
-    }
-
-    return List.unmodifiable([...trumps, ...lorisCards]);
-  }
-
-  int? _highestTrumpRankAlreadyPlayed() {
-    final ranks = plays
-        .where((play) => !play.card.isLoris && play.card.suit == trumpSuit)
-        .map((play) => play.card.rank ?? 0)
-        .toList();
-    if (ranks.isEmpty) return null;
-    return ranks.reduce((a, b) => a > b ? a : b);
+    // Void in the led suit: no forced trump or overtrump.
+    return List.unmodifiable(hand);
   }
 
   void playCard(int playerIndex, Card card) {
@@ -187,36 +146,122 @@ class TrickEngine {
     plays.add(TrickPlay(playerIndex: playerIndex, card: card));
   }
 
+  /// The provisional winner among cards already played in this trick.
+  ///
+  /// This is useful to a player deciding whether to overtake an existing play;
+  /// it is not a promise that later players cannot beat the current leader.
+  int get currentWinnerIndex {
+    if (plays.isEmpty) {
+      throw StateError('No cards have been played in this trick.');
+    }
+    return _winnerForPlays(plays);
+  }
+
+  /// Returns the provisional winner if the current player plays [card].
+  ///
+  /// The card must be legal now. The same comparison routine is used by the
+  /// completed-trick result, preventing AI and rules-engine ranking from
+  /// drifting apart.
+  int currentWinnerIfPlayed(int playerIndex, Card card) {
+    if (isComplete) {
+      throw StateError('Trick is already complete.');
+    }
+    if (playerIndex != currentPlayerIndex) {
+      throw StateError('It is not this player’s turn.');
+    }
+    if (!legalCardsFor(playerIndex).contains(card)) {
+      throw ArgumentError('This card cannot be played under LORIS rules.');
+    }
+
+    return _winnerForPlays([
+      ...plays,
+      TrickPlay(playerIndex: playerIndex, card: card),
+    ]);
+  }
+
   int get winnerIndex {
     if (!isComplete) {
       throw StateError('Trick is not complete.');
     }
+    return _winnerForPlays(plays);
+  }
 
-    final lorisPlay = plays.where((p) => p.card.isLoris).firstOrNull;
+  int _winnerForPlays(List<TrickPlay> trickPlays) {
+    final firstCard = trickPlays.first.card;
+    final finalTrickLorisLed = completedTricks == 7 && firstCard.isLoris;
 
+    // On the eighth trick only, a led LORIS is the Spades card it replaced,
+    // not an automatic winner. This exception also overrides LORIS-trump mode.
+    if (finalTrickLorisLed) {
+      final ledSuitPlays = trickPlays
+          .where((play) =>
+              _effectiveSuit(play.card, treatLorisAsSpades: true) == Suit.spades)
+          .toList();
+
+      if (lorisTrump) {
+        return _highestRankPlay(
+          ledSuitPlays,
+          treatLorisAsSpades: true,
+        ).playerIndex;
+      }
+
+      final trumpPlays = trickPlays
+          .where((play) =>
+              _effectiveSuit(play.card, treatLorisAsSpades: true) == trumpSuit)
+          .toList();
+      if (trumpPlays.isNotEmpty) {
+        return _highestRankPlay(
+          trumpPlays,
+          treatLorisAsSpades: true,
+        ).playerIndex;
+      }
+
+      return _highestRankPlay(
+        ledSuitPlays,
+        treatLorisAsSpades: true,
+      ).playerIndex;
+    }
+
+    final lorisPlay = trickPlays.where((play) => play.card.isLoris).firstOrNull;
     if (lorisPlay != null) {
       return lorisPlay.playerIndex;
     }
 
-    final currentLedSuit = ledSuit;
+    final currentLedSuit = firstCard.suit!;
+    final ledSuitPlays = trickPlays
+        .where((play) => play.card.suit == currentLedSuit)
+        .toList();
 
-    final trumpPlays =
-        plays.where((p) => p.card.suit == trumpSuit).toList();
+    if (lorisTrump) {
+      // LORIS is the only trump in this mode. If it was not played, the
+      // highest card of the led suit wins; off-suit honours cannot overtake.
+      return _highestRankPlay(ledSuitPlays).playerIndex;
+    }
 
+    final trumpPlays = trickPlays
+        .where((play) => play.card.suit == trumpSuit)
+        .toList();
     if (trumpPlays.isNotEmpty) {
       return _highestRankPlay(trumpPlays).playerIndex;
     }
 
-    final ledSuitPlays =
-        plays.where((p) => p.card.suit == currentLedSuit).toList();
-
     return _highestRankPlay(ledSuitPlays).playerIndex;
   }
 
-  TrickPlay _highestRankPlay(List<TrickPlay> candidates) {
+  Suit? _effectiveSuit(Card card, {bool treatLorisAsSpades = false}) {
+    if (card.isLoris && treatLorisAsSpades) return Suit.spades;
+    return card.suit;
+  }
+
+  TrickPlay _highestRankPlay(
+    List<TrickPlay> candidates, {
+    bool treatLorisAsSpades = false,
+  }) {
     return candidates.reduce((a, b) {
-      final aRank = a.card.rank ?? 0;
-      final bRank = b.card.rank ?? 0;
+      final aRank =
+          a.card.isLoris && treatLorisAsSpades ? a.card.replacesRank ?? 0 : a.card.rank ?? 0;
+      final bRank =
+          b.card.isLoris && treatLorisAsSpades ? b.card.replacesRank ?? 0 : b.card.rank ?? 0;
       return bRank > aRank ? b : a;
     });
   }

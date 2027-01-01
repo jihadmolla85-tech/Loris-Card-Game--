@@ -69,6 +69,68 @@ void main() {
       );
     });
 
+    test('Allows 16 Call immediately after reaching the bid without losing a trick', () {
+      engine = createEngine();
+      winFirstFour(engine);
+      expect(engine.canCall, isTrue);
+    });
+
+    test('requires CALL 16 or PASS before the next trick can be recorded', () {
+      engine = createEngine();
+      winFirstFour(engine);
+
+      expect(
+        () => engine.recordTrickWinner(0),
+        throwsStateError,
+      );
+
+      engine.pass16(passerPlayerIndex: 2);
+      expect(
+        () => engine.recordTrickWinner(0),
+        returnsNormally,
+      );
+    });
+
+    test('PASS permanently closes the 16-call window without ending the round', () {
+      engine = createEngine();
+      winFirstFour(engine);
+
+      engine.pass16(passerPlayerIndex: 2);
+
+      expect(engine.status, SixteenCallStatus.passed);
+      expect(engine.canCall, isFalse);
+      expect(engine.isRoundEnded, isFalse);
+
+      engine.recordTrickWinner(0);
+
+      expect(engine.status, SixteenCallStatus.passed);
+      expect(engine.canCall, isFalse);
+      expect(engine.isRoundEnded, isFalse);
+    });
+
+    test('Only the qualifying trick winner may pass 16', () {
+      engine = createEngine();
+      winFirstFour(engine);
+
+      expect(
+        () => engine.pass16(passerPlayerIndex: 0),
+        throwsStateError,
+      );
+      expect(engine.canCall, isTrue);
+    });
+
+    test('Disables 16 Call if opponents have won any trick', () {
+      engine = createEngine();
+      engine.recordTrickWinner(0);
+      engine.recordTrickWinner(1);
+      engine.recordTrickWinner(2);
+      engine.recordTrickWinner(0);
+      engine.recordTrickWinner(2);
+      expect(engine.biddingTeamTricks, 4);
+      expect(engine.canCall, isFalse);
+      expect(() => engine.call16(callerPlayerIndex: 2), throwsStateError);
+    });
+
     test('Only previous trick winner can call', () {
       engine = createEngine();
       winFirstFour(engine);
@@ -86,8 +148,9 @@ void main() {
       engine.recordTrickWinner(1);
       engine.recordTrickWinner(3);
       engine.recordTrickWinner(1);
-      engine.recordTrickWinner(0);
+      engine.recordTrickWinner(3);
 
+      expect(engine.canCall, isTrue);
       expect(
         () => engine.call16(callerPlayerIndex: 0),
         throwsStateError,
@@ -111,6 +174,7 @@ void main() {
       winFirstFour(engine);
       engine.call16(callerPlayerIndex: 2);
 
+      // Four tricks have already been completed; four remain.
       engine.recordTrickWinner(0);
       engine.recordTrickWinner(2);
       engine.recordTrickWinner(0);
@@ -158,6 +222,9 @@ void main() {
 
       for (var i = 0; i < 8; i++) {
         engine.recordTrickWinner(0);
+        if (engine.canCall) {
+          engine.pass16(passerPlayerIndex: 0);
+        }
       }
 
       expect(
@@ -185,5 +252,143 @@ void main() {
         throwsStateError,
       );
     });
+
+    test('four-player Team B cannot regain CALL 16 after an opponent trick', () {
+      engine = createEngine(team: 1);
+
+      // Team A takes the opening trick. Team B then reaches its four-trick
+      // contract, but the one-opponent-trick rule remains permanently active.
+      for (final winner in [0, 1, 3, 1, 3]) {
+        engine.recordTrickWinner(winner);
+      }
+
+      // The fifth trick is the exact-bid boundary; no prompt may appear.
+      expect(engine.completedTricks, 5);
+      expect(engine.biddingTeamTricks, 4);
+      expect(engine.canCall, isFalse);
+      expect(
+        () => engine.call16(callerPlayerIndex: 1),
+        throwsStateError,
+      );
+      expect(engine.status, SixteenCallStatus.notCalled);
+    });
+
+    test('offers the exact-bid call in a six-player game for team B', () {
+      engine = createEngine(players: 6, team: 1);
+
+      // Team B occupies odd seats in the six-player A-B-A-B-A-B layout.
+      for (final winner in [1, 3, 5, 1]) {
+        engine.recordTrickWinner(winner);
+      }
+
+      expect(engine.completedTricks, 4);
+      expect(engine.biddingTeamTricks, 4);
+      expect(engine.canCall, isTrue);
+
+      // No extra trick is required after the bid is reached.
+      engine.call16(callerPlayerIndex: 1);
+      expect(engine.status, SixteenCallStatus.inProgress);
+
+      engine.recordTrickWinner(0);
+
+      expect(engine.status, SixteenCallStatus.failed);
+      expect(engine.biddingTeamPoints, -16);
+      expect(engine.opposingTeamPoints, 16);
+    });
+
+    test('four-player Team B can call at the exact bid and win all remaining tricks', () {
+      engine = createEngine(team: 1);
+
+      // In a four-player A-B-A-B layout, odd player indices are Team B.
+      for (final winner in [1, 3, 1, 3]) {
+        engine.recordTrickWinner(winner);
+      }
+
+      expect(engine.completedTricks, 4);
+      expect(engine.biddingTeamTricks, 4);
+      expect(engine.canCall, isTrue);
+
+      // The last-trick winner alone is allowed to make the call.
+      engine.call16(callerPlayerIndex: 3);
+      for (final winner in [1, 3, 1, 3]) {
+        engine.recordTrickWinner(winner);
+      }
+
+      expect(engine.status, SixteenCallStatus.succeeded);
+      expect(engine.biddingTeamPoints, 16);
+      expect(engine.opposingTeamPoints, -16);
+      expect(engine.isRoundEnded, isTrue);
+    });
+
+    test('six-player Team B cannot call after any opponent trick', () {
+      engine = createEngine(players: 6, team: 1);
+
+      // One Team A trick permanently invalidates the all-tricks condition.
+      // Team B subsequently reaches four tricks, but must not regain CALL 16.
+      for (final winner in [0, 1, 3, 5, 1]) {
+        engine.recordTrickWinner(winner);
+      }
+
+      expect(engine.completedTricks, 5);
+      expect(engine.biddingTeamTricks, 4);
+      expect(engine.canCall, isFalse);
+      expect(
+        () => engine.call16(callerPlayerIndex: 1),
+        throwsStateError,
+      );
+      expect(engine.status, SixteenCallStatus.notCalled);
+    });
+    test('bid of seven opens the one-trick 16-call window immediately', () {
+      engine = createEngine(bid: 7);
+      for (final winner in [0, 2, 0, 2, 0, 2, 0]) {
+        engine.recordTrickWinner(winner);
+      }
+
+      expect(engine.completedTricks, 7);
+      expect(engine.biddingTeamTricks, 7);
+      expect(engine.canCall, isTrue);
+      engine.call16(callerPlayerIndex: 0);
+      engine.recordTrickWinner(2);
+
+      expect(engine.status, SixteenCallStatus.succeeded);
+      expect(engine.biddingTeamPoints, 16);
+      expect(engine.opposingTeamPoints, -16);
+    });
+
+    test('bid of seven fails immediately if the final trick is lost', () {
+      engine = createEngine(bid: 7);
+      for (final winner in [0, 2, 0, 2, 0, 2, 0]) {
+        engine.recordTrickWinner(winner);
+      }
+
+      expect(engine.canCall, isTrue);
+      engine.call16(callerPlayerIndex: 0);
+      engine.recordTrickWinner(1);
+
+      expect(engine.status, SixteenCallStatus.failed);
+      expect(engine.biddingTeamPoints, -16);
+      expect(engine.opposingTeamPoints, 16);
+      expect(engine.isRoundEnded, isTrue);
+    });
+
+
+    test('six-player Team A cannot regain CALL 16 after an opponent trick', () {
+      engine = createEngine(players: 6, team: 0);
+
+      // Team B wins first; Team A later reaches its four-trick bid.
+      for (final winner in [1, 0, 2, 4, 0, 1]) {
+        engine.recordTrickWinner(winner);
+      }
+
+      expect(engine.completedTricks, 6);
+      expect(engine.biddingTeamTricks, 4);
+      expect(engine.canCall, isFalse);
+      expect(
+        () => engine.call16(callerPlayerIndex: 2),
+        throwsStateError,
+      );
+      expect(engine.status, SixteenCallStatus.notCalled);
+    });
+
   });
 }

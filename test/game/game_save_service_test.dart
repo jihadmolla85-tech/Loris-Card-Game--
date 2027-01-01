@@ -18,6 +18,10 @@ void main() {
     teamBScore: -12,
     playerCount: 4,
     completedTricks: 3,
+    biddingTeamTricks: 0,
+    // Current-format snapshots persist matching 16-call progress counters.
+    sixteenCompletedTricks: 3,
+    sixteenBiddingTeamTricks: 0,
     biddingTeam: 0,
     bidAmount: 5,
   );
