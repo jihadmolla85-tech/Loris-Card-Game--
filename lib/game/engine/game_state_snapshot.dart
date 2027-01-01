@@ -291,7 +291,7 @@ class GameStateSnapshot {
             bidAmount < 4 ||
             bidAmount > 7 ||
             biddingTeam is! int ||
-            completedTricks <= bidAmount ||
+            completedTricks != bidAmount + 1 ||
             biddingTeamTricks != bidAmount ||
             sixteenCompletedTricks != completedTricks ||
             sixteenBiddingTeamTricks != bidAmount ||
